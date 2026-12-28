@@ -265,3 +265,9 @@ html, body { touch-action: manipulation; }
 @media (prefers-reduced-motion: reduce) {
   .cat-pause { display: none; }
 }
+.cat-card[data-night=true]{background:radial-gradient(ellipse at 68% 12%,#413858,#252440 65%)}
+.cat-card[data-activity=rest] .cat-bed{transform:scaleY(.88);transform-origin:bottom}
+.cat-bed{transition:transform .65s}
+.cat-call{touch-action:none}
+#support-dialog .cat-card{margin:.5rem 0}
+#cat-title{overflow-wrap:anywhere}

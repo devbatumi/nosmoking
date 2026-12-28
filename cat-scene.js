@@ -1,4 +1,4 @@
-import { drawModel } from './cat-model.js';
+import { drawModel } from './cat-model.js?v=9';
 
 const atlasPaths = {
   rest: 'cat-atlas.png',
@@ -92,7 +92,7 @@ function choreography(stage, fraction, width, size, called) {
 
 export function createCatScene(area, canvas) {
   const context = canvas.getContext('2d');
-  if (!context) return { setModel() {}, setState() {}, react() {}, setPaused() {}, setReducedMotion() {} };
+  if (!context) return { setDays() {}, setModel() {}, setState() {}, react() {}, setPaused() {}, setReducedMotion() {} };
   let model = false;
   let images;
   let scene = null;
@@ -104,6 +104,49 @@ export function createCatScene(area, canvas) {
   let height = 0;
   let onscreen = true;
 
+  let days = 0;
+  let gesture;
+  let lastX = 0;
+  let pointer;
+  let sound;
+  function tone(purr) {
+    if (!sound) return;
+    const oscillator = sound.createOscillator();
+    const gain = sound.createGain();
+    const t = sound.currentTime;
+    oscillator.type = purr ? 'triangle' : 'sine';
+    oscillator.frequency.setValueAtTime(purr ? 56 : 620,t);
+    oscillator.frequency.exponentialRampToValueAtTime(purr ? 42 : 360,t+.32);
+    gain.gain.setValueAtTime(.0001,t);
+    gain.gain.exponentialRampToValueAtTime(.055,t+.05);
+    gain.gain.exponentialRampToValueAtTime(.0001,t+.36);
+    oscillator.connect(gain).connect(sound.destination);
+    oscillator.start(); oscillator.stop(t+.37);
+  }
+  area.addEventListener('pointerdown', e => {
+    if (pausedAt !== null || !scene) return;
+    const rect=area.getBoundingClientRect();
+    const px=e.clientX-rect.left, py=e.clientY-rect.top;
+    pointer={x:px,y:py,at:performance.now(), cat:Math.abs(px-lastX)<height*.37, ball:days>=14 && Math.abs(px-lastBall)<height*.14 && py>height*.55};
+    if(window.AudioContext) { sound ||= new AudioContext(); sound.resume().catch(()=>{}); }
+    e.target.setPointerCapture(e.pointerId);
+  });
+  area.addEventListener('pointermove', e=>{
+    if(pointer) pointer.watch=clamp((e.clientX-area.getBoundingClientRect().left-lastX)/height,-.78,.78);
+  });
+  let lastBall=0;
+  area.addEventListener('pointercancel',()=>{pointer=null});
+  area.addEventListener('pointerup', e=>{
+    if(!pointer || !scene) return;
+    const rect=area.getBoundingClientRect(), px=e.clientX-rect.left;
+    const stroke=Math.abs(px-pointer.x)+Math.abs(e.clientY-rect.top-pointer.y)>10;
+    const bed=px<width*.24 && e.clientY-rect.top>height*.76;
+    const kind=pointer.ball?'ball':pointer.cat?(stroke?'pet':performance.now()-pointer.at>450?'rub':'look'):bed?'bed':'follow';
+    gesture={kind, from:lastX, ball:lastBall, target:clamp(px,height*.38,width-height*.38), started:performance.now()};
+    if(pointer.cat) tone(stroke || kind==='rub');
+    pointer=null;
+    schedule();
+  });
   function drawFrame(frame, x, floor, size, direction, stretch = 1) {
     const image = images[frame.atlas];
     const cellW = image.naturalWidth / frame.columns;
@@ -148,8 +191,48 @@ export function createCatScene(area, canvas) {
     const motion = choreography(scene.stage, fraction, width, size, scene.called);
     const still = scene.rest || scene.reduced;
     context.clearRect(0, 0, width, height);
-    const x = still ? motion.left : motion.x;
-    const ground = still ? floor : floor - motion.jump;
+    let x = still ? motion.left : motion.x;
+    scene.watch=pointer?.watch;
+    scene.days=days;
+    scene.action='';
+    const age=gesture ? (lastDrawAt-gesture.started)/1000 : 99;
+    if(gesture && age<5) {
+      const {kind,from,target}=gesture;
+      const goal=kind==='bed'?motion.left:kind==='ball'||kind==='follow'?target:from;
+      const progress=scene.reduced?1:ease(clamp(age/(1.9-days/80)));
+      const at=mix(from,goal,progress);
+      x=mix(at,x,ease(between(age,4,5)));
+      motion.direction=goal>=from?1:-1;
+      motion.traveled=Math.abs(x-from);
+      motion.actor=strideFrame(days<14?frames.limp:frames.walk,motion.traveled/(size*.38));
+      motion.awake=1;
+      scene.action=kind==='bed' && progress<.96 ? 'follow' : kind;
+      scene.gestureStride=progress<1 ? Math.sin(Math.PI*progress) : 0;
+      if(kind==='ball') motion.ballX=mix(gesture.ball,target,ease(clamp(age/.8)));
+      if(kind==='ball' && !scene.reduced) motion.ballLift=size*.23*Math.abs(Math.sin(age*10))*Math.max(0,1-age);
+    }
+    lastX=x;
+    lastBall=motion.ballX;
+    const shelf = days >= 45;
+    const shelfX = width*.70, shelfY = floor-size*.18;
+    if(shelf) {
+      context.fillStyle='#755471';
+      context.fillRect(shelfX,shelfY,width*.27,5);
+      context.fillStyle='#44344e';
+      context.fillRect(shelfX+6,shelfY+5,5,floor-shelfY-5);
+      context.fillRect(width*.95-5,shelfY+5,5,floor-shelfY-5);
+    }
+    const perch=shelf && !still && !scene.action ? ease(between(x,shelfX-size*.15,shelfX+size*.06)) : 0;
+    const ground = (still ? floor : floor - motion.jump) - perch*(floor-shelfY);
+    scene.roll = !scene.action && !still && days>=45 && scene.called ? ease(between(fraction,.69,.79))*Math.PI*2 : 0;
+    if(days>=21){
+      context.fillStyle='#a1cfbf';
+      context.beginPath();
+      context.ellipse(width*.54,floor+2,size*.06,size*.028,-.15,0,Math.PI*2);
+      context.fill();
+      context.fillStyle='#f6ced6';
+      context.beginPath();context.arc(width*.54+size*.028,floor-1,size*.018,0,Math.PI*2);context.fill();
+    }
 
     if (!still) {
       const shadowScale = 1 - motion.jump / size;
@@ -161,7 +244,7 @@ export function createCatScene(area, canvas) {
     const breathing = scene.reduced ? 1 : 1 + Math.sin(elapsed * 2.4) * .022;
     if (model) {
       drawModel(context, x, ground, size, scene, motion, fraction, scene.reduced ? 0 : elapsed);
-    } else if (scene.rest || (!scene.reduced && motion.awake < .48)) {
+    } else if (scene.action === "bed" || (!scene.action && scene.rest) || (!scene.reduced && motion.awake < .48)) {
       drawFrame(restPose(scene.stage), x, floor, size, 1, breathing);
     } else if (scene.reduced) {
       drawFrame(motion.actor, x, ground, size, 1);
@@ -205,6 +288,7 @@ export function createCatScene(area, canvas) {
   intersection.observe(area);
   document.addEventListener('visibilitychange', schedule);
   return {
+    setDays(value) { days=value; },
     setModel(enabled) {
       if (!enabled && !images) {
         const atlases = loadAtlases();
@@ -220,7 +304,7 @@ export function createCatScene(area, canvas) {
       schedule();
     },
     setState(stage, rest, called, reduced) {
-      scene = { stage, rest, called, reduced, started: pausedAt ?? performance.now() };
+      scene = { habit: Math.floor(Math.random()*4), stage, rest, called, reduced, started: pausedAt ?? performance.now() };
       schedule();
     },
     react() {

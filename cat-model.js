@@ -11,12 +11,18 @@ const wrap = ['#ffffff', '#e1e9fa', '#9d9db8'];
 // Orthographic projection. Local X points towards the nose, Y up, Z across the hips.
 export function drawModel(ctx, x, floor, size, scene, m, f, time) {
   const day = scene.stage.day;
-  const energy = [0, 3, 14, 30, 66].indexOf(day) / 4;
-  const awake = scene.reduced ? Number(!scene.rest) : m.awake;
+  const energy = Math.min(1, scene.days / 66);
+  const awake = scene.action === "bed" ? 0 : scene.action ? 1 : scene.reduced ? Number(!scene.rest) : m.awake;
+  const idle = !scene.action && !scene.reduced && scene.rest;
+  const habit = idle ? scene.habit : -1;
+  const pulse = idle ? Math.max(0, sin(time * 1.15)) ** 3 : 0;
+  const groom = day >= 3 && habit === 1 ? pulse : 0;
+  const scratch = day >= 14 && habit === 2 ? pulse : 0;
+  const yawn = habit === 3 ? pulse : 0;
   const turn = smooth((f - .535) / .11) - smooth((f - .91) / .09);
-  const yaw = PI * turn;
+  const yaw = scene.action && ['follow','ball','bed'].includes(scene.action) ? (m.direction===1 ? 0 : PI) : PI * turn;
   const gait = 2 * PI * m.traveled / (size * (.29 + energy * .4));
-  const moving = awake * smooth((f - .1) / .06) * smooth((.95 - f) / .05)
+  const moving = scene.action ? scene.gestureStride : awake * smooth((f - .1) / .06) * smooth((.95 - f) / .05)
     * (1 - smooth((f - .51) / .04) + smooth((f - .63) / .05));
   const breath = sin(time * 2.5);
   const bob = moving * (1.2 * sin(2 * gait) + (day === 0 ? 2 * sin(gait) : 0));
@@ -28,6 +34,7 @@ export function drawModel(ctx, x, floor, size, scene, m, f, time) {
   ctx.save();
   ctx.translate(x, floor);
   ctx.scale(size / 100, size / 100);
+  if(scene.roll){ctx.translate(0,-23);ctx.rotate(scene.roll);ctx.translate(0,23);}
 
   function oval([u,v], w,h, palette, angle=0) {
     ctx.save();
@@ -75,10 +82,11 @@ export function drawModel(ctx, x, floor, size, scene, m, f, time) {
       const a=front*14;
       const y=front===1 ? chest : hip;
       const footX=a+stride+reach+3*tuck;
-      const footY=4+lift+(injured ? awake*3 : 0)+reach*.35;
+      const groomingLift=side===near ? (front===1 ? groom*16 : scratch*19) : 0;
+      const footY=groomingLift+4+lift+(injured ? awake*3 : 0)+reach*.35;
       const joint=project(a,y,side*7);
       const knee=project((a+footX)/2-front*(4+lift*.28),(y+footY)/2,side*8);
-      const foot=project(footX,footY,side*8);
+      const foot=project(footX+(front===-1?scratch*19:groom*3),footY,side*8);
       line([joint,knee],10,side<0 ? '#b65330' : '#ea7931');
       line([knee,foot],8,injured ? '#c6cee6' : side<0 ? '#c66533' : '#fa9944');
       if (injured) for (const t of [.2,.52,.84]) {
@@ -95,8 +103,10 @@ export function drawModel(ctx, x, floor, size, scene, m, f, time) {
   legs(near);
 
   // The head turns independently, looking at the viewer when settling.
-  const [hx,hy]=project(16-5*tuck,headY,0);
-  const look=cos(yaw)*(.12+awake*.52+.06*sin(time*2));
+  let [hx,hy]=project(16-5*tuck,headY,0);
+  if(scene.action==='rub' || scene.action==='pet') {hx+=2*sin(time*4);hy-=2*cos(time*4);}
+  hy+=groom*3;
+  const look=Number.isFinite(scene.watch) ? scene.watch : cos(yaw)*(.12+awake*.52+.06*sin(time*2));
   const face=(u,v)=>[hx+u*Math.sqrt(1-look*look)+look*15,hy+v];
   for (const side of [-1,1]) {
     const tip=hx+side*(17+3*(1-energy)+sin(time*4+side)*.7);
@@ -110,12 +120,13 @@ export function drawModel(ctx, x, floor, size, scene, m, f, time) {
   const blink=smooth((abs((time+1)%3.7-1.85))/.12);
   for (const side of [-1,1]) {
     const eye=face(side*8,-1);
-    const open=awake*blink*(.68+.32*energy);
+    const open=(["pet","rub"].includes(scene.action) ? .05 : awake)*blink*(.68+.32*energy);
     oval(eye,2.9,.65+3.6*open,'#352136');
     if(open>.3) oval([eye[0]-.7,eye[1]-1],1,1,'white');
     oval(face(side*3.6,6),5.4,4.7,cream);
     for(const dy of [-1,2]) line([face(side*9,6+dy),face(side*20,6+dy*2)],.65,'#fff1c9');
   }
+  if(yawn>.1) oval(face(0,10),2.6,3*yawn,'#823b43');
   oval(face(0,3.7),2.3,1.65,'#803743');
   ctx.restore();
 }

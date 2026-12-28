@@ -1,6 +1,6 @@
 import { milestoneGroups, milestones } from './milestones.js';
-import { renderCompanion } from './companion.js?v=8';
-import { bindSettings, openSettings } from './settings.js?v=8';
+import { renderCompanion } from './companion.js?v=9';
+import { bindSettings, openSettings } from './settings.js?v=9';
 
 const minute = 60_000;
 const hour = 60 * minute;
@@ -14,6 +14,8 @@ const logDialog = elements['log-dialog'];
 const supportDialog = elements['support-dialog'];
 const journalDialog = elements['journal-dialog'];
 const journalForm = elements['journal-form'];
+const catAnchor = document.createComment('cat');
+elements['cat-card'].before(catAnchor);
 let pauseUntil = 0;
 let pauseTimer;
 let shownPhase;
@@ -188,7 +190,9 @@ function render() {
   const interval = day / state.perDay;
   const untilNextCigarette = interval * (avoided + logs.length + 1) - (now - state.startedAt);
   setText('next-cigarette', configured ? durationUntil(untilNextCigarette) : 'После начала отсчёта');
-  renderCompanion(elapsed, state.catMode);
+  const recovery = logs.reduce((balance, at, i) => Math.max(0, Math.min(66 * day, balance + at - (logs[i - 1] ?? state.startedAt)) - day), 0);
+  renderCompanion(configured ? recovery + elapsed : 0, state.catMode);
+  setText('cat-title', state.catName || 'Котик');
   renderMilestones(elapsed, configured);
 }
 
@@ -267,10 +271,15 @@ function restartPause() {
 }
 
 elements.support.addEventListener('click', () => {
+  supportDialog.querySelector('.pause-display').before(elements['cat-card']);
   supportDialog.showModal();
+  elements['cat-call'].click();
   restartPause();
 });
-supportDialog.addEventListener('close', () => clearInterval(pauseTimer));
+supportDialog.addEventListener('close', () => {
+  clearInterval(pauseTimer);
+  catAnchor.after(elements['cat-card']);
+});
 elements['restart-pause'].addEventListener('click', restartPause);
 elements['record-overcame'].addEventListener('click', () => {
   supportDialog.close();

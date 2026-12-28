@@ -1,4 +1,4 @@
-import { createCatScene } from './cat-scene.js?v=8';
+import { createCatScene } from './cat-scene.js?v=9';
 
 const day = 86_400_000;
 const route = [
@@ -43,6 +43,8 @@ function tick(now) {
 export function renderCompanion(elapsed, mode) {
   scene.setModel(mode === 'model');
   const catDays = Math.min(route.at(-1).day, elapsed / day);
+  scene.setDays(catDays);
+  card.dataset.night = String(new Date().getHours() < 7 || new Date().getHours() >= 20);
   const index = route.findLastIndex(stage => catDays >= stage.day);
   const newPhase = route[index];
   if (newPhase !== phase) {

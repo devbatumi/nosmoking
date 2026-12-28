@@ -9,8 +9,8 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/icon-192.png">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="./styles.css?v=6">
-  <script type="module" src="./app.js?v=8"></script>
+  <link rel="stylesheet" href="./styles.css?v=9">
+  <script type="module" src="./app.js?v=9"></script>
   <title>NoSmoking — прогресс без сигарет</title>
 </head>
 <body>
@@ -133,6 +133,7 @@
         <label>Цена пачки<input name="packPrice" type="text" inputmode="decimal" maxlength="13"></label>
         <label>Валюта<select name="currency"><option value="RUB">₽ · RUB</option><option value="GEL">₾ · GEL</option><option value="USD">$ · USD</option><option value="EUR">€ · EUR</option><option value="KZT">₸ · KZT</option></select></label>
         <label>Минут на сигарету<input name="minutes" type="text" inputmode="numeric" maxlength="2"></label>
+        <label>Имя котика<input name="catName" maxlength="24" placeholder="Котик"></label>
         <label>Режим котика<select name="catMode"><option value="classic">1 · Рисованный</option><option value="model">2 · 3D</option></select></label>
       </div>
       <p id="settings-error" class="settings-error" role="alert" hidden></p>
