@@ -178,32 +178,108 @@ dialog input, dialog select, dialog textarea { display: block; min-width: 0; wid
 .cat-head p { margin: .2rem 0 0; color: var(--lavender); font-size: .79rem; }
 .cat-pause { min-height: 44px; padding: 0 .62rem; border: 1px solid #9a8ec2; border-radius: .55rem; background: #232344b0; color: var(--text); font-size: .76rem; font-weight: 700; }
 .cat-playground { position: relative; min-height: calc(var(--cat-width) * .93); }
-.cat-runner { position: absolute; width: var(--cat-width); bottom: 0; left: 50%; transform: translateX(-50%); }
+.cat-bed {
+  position: absolute;
+  left: 3%;
+  bottom: 7%;
+  width: calc(var(--cat-width) * .98);
+  height: 23%;
+  border: 2px solid #d5939c;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 48% 35%, #ae728f 0 42%, #76496f 65%, #532e54 100%);
+  box-shadow: inset 0 -7px 0 #542b58aa, 0 6px 16px #18102688;
+}
+.cat-runner { position: absolute; width: var(--cat-width); bottom: 0; left: 3%; }
 .cat-portrait {
   width: 100%;
   aspect-ratio: 1;
   background: url("./assets/cat-atlas.png") 0 0 / 206% 206% no-repeat;
   filter: drop-shadow(0 6px 6px #10092080);
-  transform-origin: 50% 83%;
-}
-.cat-card[data-pose="rest"] .cat-portrait {
-  background-image: url("./assets/cat-motion.png");
-  background-size: 200% 200%;
-  background-position: 0 0;
+  transform-origin: 50% 80%;
   animation: cat-breathe 3s ease-in-out infinite;
 }
-.cat-card[data-pose="curious"] .cat-portrait { background-position: 100% 0; animation: cat-breathe 2.4s ease-in-out infinite; }
-.cat-card[data-pose="stretch"] .cat-portrait { background-position: 2% 96%; animation: cat-stretch 3.8s ease-in-out infinite; }
-.cat-card[data-pose="walk"] .cat-runner { animation: cat-travel 12s ease-in-out infinite; }
-.cat-card[data-pose="walk"] .cat-portrait { background-position: 100% 96%; animation: cat-breathe 1s ease-in-out infinite; }
-.cat-card[data-pose="playful"] .cat-runner { animation: cat-travel 6s ease-in-out infinite; }
-.cat-card[data-pose="playful"] .cat-portrait {
+.cat-card[data-pose="limp"][data-activity="rest"] .cat-portrait,
+.cat-card[data-pose="recover"][data-activity="rest"] .cat-portrait {
   background-image: url("./assets/cat-motion.png");
   background-size: 200% 200%;
-  background-position: 100% 0;
-  animation: cat-gait .36s steps(1, end) infinite;
 }
-.cat-card[data-paused="true"] :is(.cat-runner, .cat-portrait) { animation-play-state: paused; }
+.cat-ball {
+  position: absolute;
+  visibility: hidden;
+  left: 69%;
+  bottom: 11%;
+  width: clamp(19px, 2.9svh, 28px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 23%, #ffeabc, transparent 34%),
+    linear-gradient(125deg, #f8a6c2 38%, #f9d27f 39% 57%, #f8a6c2 58%);
+  box-shadow: inset -3px -4px 5px #ad4e7599, 0 4px 7px #171125a0;
+}
+.cat-card:is([data-pose="explore"], [data-pose="play"], [data-pose="dash"]) .cat-ball { visibility: visible; }
+.cat-call {
+  position: absolute;
+  display: flex;
+  justify-content: end;
+  align-items: end;
+  inset: 0;
+  padding: .25rem .02rem;
+  color: #e2d9f9;
+  background: transparent;
+  border: 0;
+  border-radius: .65rem;
+  font-size: .73rem;
+  font-weight: 650;
+}
+.cat-call:disabled { color: #a899bf; cursor: default; }
+.cat-call:focus-visible { outline-offset: -2px; }
+.cat-card[data-activity="move"] .cat-runner {
+  --run-end: calc(100% - var(--cat-width));
+  animation: cat-travel 9s ease-in-out infinite;
+}
+.cat-card[data-activity="move"][data-pose="limp"] .cat-runner {
+  --run-end: calc(77% - var(--cat-width));
+  animation-duration: 13s;
+}
+.cat-card[data-activity="move"][data-pose="limp"] .cat-portrait {
+  background: url("./assets/cat-recovery.png") 0 0 / 200% 200% no-repeat;
+  animation: cat-limp 1.65s steps(1, end) infinite;
+}
+.cat-card[data-activity="move"][data-pose="recover"] .cat-runner {
+  --run-end: calc(90% - var(--cat-width));
+  animation-duration: 11s;
+}
+.cat-card[data-activity="move"][data-pose="recover"] .cat-portrait {
+  background: url("./assets/cat-recovery.png") 0 100% / 200% 200% no-repeat;
+  animation: cat-walk .87s ease-in-out infinite;
+}
+.cat-card[data-activity="move"][data-pose="explore"] .cat-portrait {
+  background-position: 2% 96%;
+  animation: cat-walk 1.03s ease-in-out infinite;
+}
+.cat-card[data-activity="move"][data-pose="play"] .cat-portrait,
+.cat-card[data-activity="move"][data-trick="true"][data-pose="explore"] .cat-portrait {
+  background: url("./assets/cat-recovery.png") 100% 100% / 200% 200% no-repeat;
+  animation: cat-pounce .86s ease-in-out infinite;
+}
+.cat-card[data-activity="move"][data-pose="dash"] .cat-runner {
+  animation-duration: 4.5s;
+  animation-timing-function: linear;
+}
+.cat-card[data-activity="move"][data-pose="dash"] .cat-portrait {
+  background: url("./assets/cat-motion.png") 100% 0 / 200% 200% no-repeat;
+  animation: cat-gait .33s steps(1, end) infinite;
+}
+.cat-card[data-activity="move"][data-trick="true"][data-pose="dash"] .cat-portrait {
+  animation-name: cat-gait, cat-leap;
+  animation-duration: .33s, .75s;
+  animation-timing-function: steps(1, end), ease-in-out;
+}
+.cat-card[data-activity="move"]:is([data-pose="explore"], [data-pose="play"], [data-pose="dash"]) .cat-ball {
+  animation: cat-ball-roll 9s ease-in-out infinite;
+}
+.cat-card[data-activity="move"][data-pose="dash"] .cat-ball { animation-duration: 4.5s; }
+.cat-card[data-trick="true"][data-beat="true"] .cat-ball { animation-name: cat-ball-bounce; }
+.cat-card[data-paused="true"] :is(.cat-runner, .cat-portrait, .cat-ball) { animation-play-state: paused; }
 .cat-track { display: grid; gap: .27rem; z-index: 1; }
 .cat-goal { display: flex; align-items: end; justify-content: space-between; gap: .4rem .8rem; }
 .cat-goal span { color: #ddd4fa; font-size: .74rem; }
@@ -216,30 +292,81 @@ dialog input, dialog select, dialog textarea { display: block; min-width: 0; wid
   0%, 100% { transform: scale(1, 1); }
   50% { transform: scale(1.018, 1.043); }
 }
-@keyframes cat-stretch {
-  0%, 100% { transform: translateY(0) scale(1); }
-  28%, 48% { transform: translateY(1px) scale(1.055, .96); }
-  65% { transform: translateY(-4px) scale(.99, 1.035); }
-}
 @keyframes cat-travel {
-  0% { left: 0; transform: scaleX(1); }
-  48% { left: calc(100% - var(--cat-width)); transform: scaleX(1); }
-  50% { left: calc(100% - var(--cat-width)); transform: scaleX(-1); }
-  98% { left: 0; transform: scaleX(-1); }
-  100% { left: 0; transform: scaleX(1); }
+  0%, 100% { left: 3%; transform: scaleX(1); }
+  47% { left: var(--run-end); transform: scaleX(1); }
+  50% { left: var(--run-end); transform: scaleX(-1); }
+  97% { left: 3%; transform: scaleX(-1); }
+}
+@keyframes cat-limp {
+  0% { background-position: 0 0; transform: translateY(0) rotate(-2deg); }
+  44% { background-position: 100% 0; transform: translateY(-2px) rotate(2deg); }
+  77% { background-position: 0 0; transform: translateY(1px) rotate(-3deg); }
+}
+@keyframes cat-walk {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  46% { transform: translateY(-3px) rotate(2deg); }
+}
+@keyframes cat-pounce {
+  0%, 100% { transform: translateY(0) scale(1.02, .97); }
+  45% { transform: translateY(-10px) scale(.96, 1.06); }
+}
+@keyframes cat-leap {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -12px; }
 }
 @keyframes cat-gait {
   0% { background-position: 100% 0; transform: translateY(0); }
   33% { background-position: 0 100%; transform: translateY(-5px); }
   66% { background-position: 100% 100%; transform: translateY(-5px); }
 }
+@keyframes cat-ball-roll {
+  0%, 100% { left: 33%; transform: rotate(0); }
+  50% { left: 87%; transform: rotate(460deg); }
+}
+@keyframes cat-ball-bounce {
+  0%, 100% { left: 33%; transform: translateY(0) rotate(0); }
+  18%, 72% { transform: translateY(-17px) rotate(90deg); }
+  50% { left: 87%; transform: rotate(460deg); }
+}
+
+html, body { touch-action: manipulation; }
+#settings-dialog {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding: .8rem 0 4rem;
+}
+#settings-form .dialog-actions {
+  position: sticky;
+  bottom: -.25rem;
+  padding: .5rem 0 .2rem;
+  background: var(--surface);
+}
+.start-fields { min-width: 0; margin: 0; padding: 0; border: 0; }
+.start-fields legend { color: var(--lavender); font-size: .9rem; font-weight: 750; padding: 0; }
+.date-fields { margin-top: .5rem; }
+.date-actions { display: flex; flex-wrap: wrap; gap: .55rem; margin-top: .5rem; }
+.calendar { margin-top: .55rem; padding: .55rem; border: 1px solid var(--line); border-radius: .55rem; }
+.calendar-controls { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr) minmax(3.75rem, auto) 2.25rem; gap: .23rem; margin-bottom: .35rem; }
+.calendar-controls button, .calendar-days button {
+  min-height: 36px;
+  padding: .16rem;
+  border: 1px solid transparent;
+  border-radius: .35rem;
+  color: var(--text);
+  background: var(--surface-raised);
+}
+.calendar-controls button { font-size: 1.35rem; line-height: 1; }
+.calendar-week, .calendar-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .2rem; }
+.calendar-week { margin-bottom: .22rem; text-align: center; color: var(--muted); font-size: .69rem; }
+.calendar-days button { font-size: .78rem; }
+.calendar-days button[aria-pressed="true"] { border-color: var(--ice); color: var(--ice); }
+.calendar button:disabled { opacity: .38; cursor: default; }
+.settings-error { color: var(--peach); font-size: .87rem; }
+#settings-form [aria-invalid="true"] { border-color: var(--peach); }
 
 @media (prefers-reduced-motion: reduce) {
   .cat-pause { display: none; }
-  .cat-card :is(.cat-runner, .cat-portrait) { animation: none !important; }
-  .cat-card[data-pose="playful"] .cat-portrait {
-    background-image: url("./assets/cat-atlas.png");
-    background-size: 206% 206%;
-    background-position: 100% 96%;
-  }
+  .cat-card :is(.cat-runner, .cat-portrait, .cat-ball) { animation: none !important; }
+  .cat-card[data-activity="move"] .cat-runner { left: 50%; transform: translateX(-50%); }
 }

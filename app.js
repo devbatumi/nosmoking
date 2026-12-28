@@ -1,23 +1,15 @@
 import { milestoneGroups, milestones } from './milestones.js';
+import { renderCompanion } from './companion.js';
+import { bindSettings, openSettings } from './settings.js';
 
 const minute = 60_000;
 const hour = 60 * minute;
 const day = 24 * hour;
 
-const catPoses = [
-  { day: 0, pose: 'rest', label: 'Отдыхает и набирается сил', alt: 'Худенький рыжий кот лежит и отдыхает' },
-  { day: 3, pose: 'curious', label: 'Поднял голову и осматривается', alt: 'Рыжий кот сидит и смотрит вокруг' },
-  { day: 14, pose: 'stretch', label: 'Встаёт на лапы и потягивается', alt: 'Рыжий кот потягивается' },
-  { day: 30, pose: 'walk', label: 'Гуляет и играет', alt: 'Рыжий кот гуляет с поднятым хвостом' },
-  { day: 66, pose: 'playful', label: 'Окреп и носится по площадке', alt: 'Бодрый рыжий кот бегает по площадке' },
-];
-
 const storageKey = 'nosmoking.progress.v1';
 const defaults = { startedAt: null, perDay: 20, packSize: 20, packPrice: 0, currency: 'RUB', minutes: 5, logs: [], journal: [] };
 const currencies = { RUB: '₽', GEL: '₾', USD: '$', EUR: '€', KZT: '₸' };
 const elements = Object.fromEntries([...document.querySelectorAll('[id]')].map(element => [element.id, element]));
-const form = elements['settings-form'];
-const settingsDialog = elements['settings-dialog'];
 const logDialog = elements['log-dialog'];
 const supportDialog = elements['support-dialog'];
 const journalDialog = elements['journal-dialog'];
@@ -25,7 +17,6 @@ const journalForm = elements['journal-form'];
 let pauseUntil = 0;
 let pauseTimer;
 let shownPhase;
-let catPaused = false;
 const number = new Intl.NumberFormat('ru-RU');
 const decimal = new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const precision = new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 4, maximumFractionDigits: 4 });
@@ -90,11 +81,6 @@ function cigarettesWord(value) {
 function durationUntil(ms) {
   const { days, clock } = packDuration(Math.ceil(ms / 1000) * 1000);
   return days ? number.format(days) + ' ' + dayWord(days) + ' ' + clock : clock;
-}
-
-function localDate(timestamp) {
-  const date = new Date(timestamp);
-  return new Date(timestamp - date.getTimezoneOffset() * minute).toISOString().slice(0, 19);
 }
 
 function activeLogs() {
@@ -172,22 +158,6 @@ function renderMilestones(elapsed, configured) {
   }
 }
 
-function renderCat(elapsed) {
-  const catDays = Math.min(catPoses.at(-1).day, elapsed / day);
-  const next = catPoses.findIndex(stage => catDays < stage.day);
-  const pose = next === -1 ? catPoses.at(-1) : catPoses[next - 1];
-  const portrait = elements['cat-portrait'];
-  const card = elements['cat-card'];
-  if (card.dataset.pose !== pose.pose) {
-    card.dataset.pose = pose.pose;
-    portrait.setAttribute('aria-label', pose.alt);
-  }
-  setText('cat-state', pose.label);
-  setText('cat-days', Math.floor(catDays) + ' / 66 дней');
-  setText('cat-next', next === -1 ? 'Маршрут пройден' : 'Следующий этап · ' + catPoses[next].day + ' ' + dayWord(catPoses[next].day));
-  elements['cat-bar'].value = catDays;
-}
-
 function render() {
   const now = Date.now();
   const configured = state.startedAt !== null;
@@ -218,58 +188,17 @@ function render() {
   const interval = day / state.perDay;
   const untilNextCigarette = interval * (avoided + logs.length + 1) - (now - state.startedAt);
   setText('next-cigarette', configured ? durationUntil(untilNextCigarette) : 'После начала отсчёта');
-  renderCat(elapsed);
+  renderCompanion(elapsed);
   renderMilestones(elapsed, configured);
 }
 
-function openSettings() {
-  const dateField = form.elements.startedAt;
-  dateField.value = state.startedAt === null ? '' : localDate(state.startedAt);
-  dateField.max = localDate(Date.now());
-  dateField.setCustomValidity('');
-  for (const key of ['perDay', 'packSize', 'packPrice', 'currency', 'minutes']) {
-    form.elements[key].value = state[key];
-  }
-  settingsDialog.showModal();
-}
-
-elements['cat-pause'].addEventListener('click', () => {
-  catPaused = !catPaused;
-  elements['cat-card'].dataset.paused = String(catPaused);
-  setText('cat-pause', catPaused ? 'Продолжить' : 'Пауза');
-  elements['cat-pause'].setAttribute('aria-label', catPaused ? 'Продолжить анимацию котика' : 'Приостановить анимацию котика');
-});
-
-elements.settings.addEventListener('click', openSettings);
-elements.start.addEventListener('click', openSettings);
-form.elements.startedAt.addEventListener('input', event => event.target.setCustomValidity(''));
-
-form.addEventListener('submit', event => {
-  event.preventDefault();
-  const fields = new FormData(form);
-  const value = fields.get('startedAt');
-  const startedAt = value ? new Date(value).getTime() : state.startedAt ?? Date.now();
-  if (!Number.isFinite(startedAt) || startedAt > Date.now()) {
-    form.elements.startedAt.setCustomValidity('Выбери дату и время не позднее текущего момента.');
-    form.elements.startedAt.reportValidity();
-    return;
-  }
-  const next = {
-    ...state,
-    startedAt,
-    perDay: Number(fields.get('perDay')),
-    packSize: Number(fields.get('packSize')),
-    packPrice: Number(fields.get('packPrice')),
-    currency: fields.get('currency'),
-    minutes: Number(fields.get('minutes')),
-  };
-  if (!persist(next)) {
-    settingsDialog.close();
-    announce('Браузер не смог сохранить настройки. Проверь доступ к хранилищу сайта.');
-    return;
-  }
-  settingsDialog.close();
-  elements.notice.hidden = true;
+const showSettings = () => openSettings(state);
+elements.settings.addEventListener('click', showSettings);
+elements.start.addEventListener('click', showSettings);
+bindSettings(values => {
+  const saved = persist({ ...state, ...values });
+  if (saved) elements.notice.hidden = true;
+  return saved;
 });
 
 elements.log.addEventListener('click', () => {
@@ -379,6 +308,14 @@ window.addEventListener('storage', event => {
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) render();
 });
+
+// Safari exposes pinch gestures separately from CSS touch-action.
+for (const event of ['gesturestart', 'gesturechange']) {
+  document.addEventListener(event, gesture => gesture.preventDefault(), { passive: false });
+}
+document.addEventListener('touchmove', event => {
+  if (event.touches.length > 1) event.preventDefault();
+}, { passive: false });
 
 render();
 renderJournal();

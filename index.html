@@ -2,15 +2,15 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#111630">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="NoSmoking">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/icon-192.png">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="./styles.css?v=3">
-  <script type="module" src="./app.js?v=3"></script>
+  <link rel="stylesheet" href="./styles.css?v=4">
+  <script type="module" src="./app.js?v=4"></script>
   <title>NoSmoking — прогресс без сигарет</title>
 </head>
 <body>
@@ -33,9 +33,12 @@
         <button class="cat-pause" id="cat-pause" type="button" aria-label="Приостановить анимацию котика">Пауза</button>
       </div>
       <div class="cat-playground">
+        <span class="cat-bed" aria-hidden="true"></span>
+        <span class="cat-ball" aria-hidden="true"></span>
         <div class="cat-runner">
-          <div class="cat-portrait" id="cat-portrait" role="img" aria-label="Худенький рыжий кот лежит и отдыхает"></div>
+          <div class="cat-portrait" id="cat-portrait" role="img" aria-label="Рыжий кот"></div>
         </div>
+        <button class="cat-call" id="cat-call" type="button" aria-label="Позвать котика">Позвать котика</button>
       </div>
       <div class="cat-track">
         <div class="cat-goal">
@@ -105,17 +108,35 @@
   <dialog id="settings-dialog" aria-labelledby="settings-title">
     <form id="settings-form">
       <h2 id="settings-title">Настройки отсчёта</h2>
-      <label>Когда была последняя сигарета?
-        <input type="datetime-local" name="startedAt" step="1">
-        <small>Пустое поле при первом запуске начнёт отсчёт сейчас.</small>
-      </label>
+      <fieldset class="start-fields">
+        <legend>Последняя сигарета</legend>
+        <div class="fields date-fields">
+          <label>Дата<input name="quitDate" type="text" inputmode="numeric" placeholder="ДД.ММ.ГГГГ" maxlength="10" autocomplete="off"></label>
+          <label>Время<input name="quitTime" type="text" inputmode="numeric" placeholder="ЧЧ:ММ" maxlength="5" autocomplete="off"></label>
+        </div>
+        <div class="date-actions">
+          <button class="button neutral" id="calendar-toggle" type="button" aria-controls="calendar" aria-expanded="false">Календарь</button>
+          <button class="button neutral" id="date-now" type="button">Сейчас</button>
+        </div>
+        <div class="calendar" id="calendar" hidden>
+          <div class="calendar-controls">
+            <button type="button" id="calendar-prev" aria-label="Предыдущий месяц">‹</button>
+            <select id="calendar-month" aria-label="Месяц"></select>
+            <select id="calendar-year" aria-label="Год"></select>
+            <button type="button" id="calendar-next" aria-label="Следующий месяц">›</button>
+          </div>
+          <div class="calendar-week" aria-hidden="true"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div>
+          <div class="calendar-days" id="calendar-days" role="group" aria-label="Дни месяца"></div>
+        </div>
+      </fieldset>
       <div class="fields">
-        <label>Сигарет в день<input name="perDay" type="number" min="1" max="200" value="20" required></label>
-        <label>Сигарет в пачке<input name="packSize" type="number" min="1" max="100" value="20" required></label>
-        <label>Цена пачки<input name="packPrice" type="number" min="0" max="1000000" step="0.01" value="0" required></label>
+        <label>Сигарет в день<input name="perDay" type="text" inputmode="numeric" maxlength="3"></label>
+        <label>Сигарет в пачке<input name="packSize" type="text" inputmode="numeric" maxlength="3"></label>
+        <label>Цена пачки<input name="packPrice" type="text" inputmode="decimal" maxlength="13"></label>
         <label>Валюта<select name="currency"><option value="RUB">₽ · RUB</option><option value="GEL">₾ · GEL</option><option value="USD">$ · USD</option><option value="EUR">€ · EUR</option><option value="KZT">₸ · KZT</option></select></label>
-        <label>Минут на сигарету<input name="minutes" type="number" min="1" max="60" value="5" required></label>
+        <label>Минут на сигарету<input name="minutes" type="text" inputmode="numeric" maxlength="2"></label>
       </div>
+      <p id="settings-error" class="settings-error" role="alert" hidden></p>
       <p class="form-note">Данные сохраняются на этом устройстве.</p>
       <div class="dialog-actions">
         <button class="button neutral" type="button" data-close>Отмена</button>
