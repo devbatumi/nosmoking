@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#122c24">
+  <meta name="theme-color" content="#111630">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="NoSmoking">
   <link rel="manifest" href="./manifest.webmanifest">
@@ -17,7 +17,8 @@
   <header class="site-header frame">
     <a class="brand" href="./"><img src="./icons/icon-192.png" width="32" height="32" alt="">NoSmoking</a>
     <div class="header-actions">
-      <a class="header-link" href="#health">Здоровье</a>
+      <a class="header-link" href="#health">Этапы</a>
+      <a class="header-link" href="#journal">Дневник</a>
       <button class="button quiet" id="settings" type="button">Настройки</button>
     </div>
   </header>
@@ -25,20 +26,36 @@
   <main class="frame">
     <section class="overview" aria-labelledby="heading">
       <div class="hero">
-        <h1 id="heading">Без сигарет</h1>
+        <h1 id="heading">Время без сигарет</h1>
         <div class="days"><span id="days">0</span> <span id="day-unit">дней</span></div>
         <div class="clock" id="clock">00:00:00</div>
         <p class="since" id="since">Укажи дату последней сигареты, чтобы запустить отсчёт.</p>
         <div class="hero-actions">
           <button class="button primary" id="start" type="button">Начать отсчёт</button>
           <button class="button quiet" id="log" type="button" hidden>Записать сигарету</button>
+          <button class="button support-button" type="button" id="support">Тянет закурить</button>
         </div>
       </div>
       <div class="milestone">
         <p class="milestone-label" id="next-label">Ближайший этап</p>
-        <div class="dial" id="dial" aria-hidden="true"><div class="dial-center"><strong id="next-percent">0,0000%</strong><span>по времени</span></div></div>
+        <div class="milestone-value"><strong id="next-percent">0,0000%</strong><span id="next-period"></span></div>
+        <progress class="next-bar" id="next-bar" max="1" value="0" aria-label="Время до ближайшего этапа"></progress>
         <h2 id="next-title"></h2>
         <p class="remaining" id="next-remaining"></p>
+        <p class="completed" id="completed"></p>
+      </div>
+    </section>
+
+    <section class="cat-card" aria-labelledby="cat-title">
+      <div class="cat-portrait" id="cat-portrait" data-pose="rest" role="img" aria-label="Рыжий кот свернулся клубком"></div>
+      <div class="cat-content">
+        <h2 id="cat-title">Котик на пути к 66 дням</h2>
+        <p id="cat-state">Отдыхает</p>
+        <div class="cat-track">
+          <progress id="cat-bar" max="66" value="0" aria-label="Дни без сигарет на маршруте котика"></progress>
+          <strong id="cat-days">0 / 66 дней</strong>
+        </div>
+        <p class="cat-next" id="cat-next">Следующая перемена — на отметке 3 дня.</p>
       </div>
     </section>
 
@@ -48,13 +65,27 @@
       <div class="metric"><span>Освободилось</span><strong id="time-saved">—</strong><small>времени</small></div>
     </section>
     <p class="metrics-note" id="metrics-note">Оценка по прежним привычкам с учётом записанных сигарет.</p>
+    <div class="support-strip">
+      <div>
+        <p class="support-label">До следующей невыкуренной сигареты</p>
+        <p class="support-clock" id="next-cigarette">—</p>
+      </div>
+    </div>
     <p class="notice" id="notice" role="status" hidden></p>
 
     <section class="health" id="health" aria-labelledby="health-title">
-      <h2 id="health-title">Этапы восстановления</h2>
-      <p class="health-note">Процент показывает, какая доля времени до ориентира уже прошла. Сроки приблизительные и различаются у разных людей.</p>
-      <ol class="timeline" id="timeline"></ol>
-      <p class="sources">Источник сроков — <a href="https://www.who.int/news-room/questions-and-answers/item/tobacco-health-benefits-of-smoking-cessation" target="_blank" rel="noopener noreferrer">Всемирная организация здравоохранения</a>.</p>
+      <h2 id="health-title">Твой маршрут</h2>
+      <p class="health-note">Процент — доля времени до этапа. Часовые отметки помогают видеть прогресс. Изменения здоровья идут в разном темпе.</p>
+      <div class="timeline" id="timeline"></div>
+      <p class="sources">Сроки для отметок о здоровье — <a href="https://www.who.int/news-room/questions-and-answers/item/tobacco-health-benefits-of-smoking-cessation" target="_blank" rel="noopener noreferrer">ВОЗ</a> и <a href="https://www.nhs.uk/better-health/quit-smoking/ready-to-quit-smoking/what-could-happen-when-you-quit-smoking/" target="_blank" rel="noopener noreferrer">NHS</a>.</p>
+    </section>
+    <section class="health journal" id="journal" aria-labelledby="journal-title">
+      <div class="section-header">
+        <h2 id="journal-title">Дневник тяги</h2>
+        <button class="button neutral" type="button" id="open-journal">Добавить запись</button>
+      </div>
+      <p class="health-note" id="journal-summary"></p>
+      <ul class="journal-list" id="journal-list"></ul>
     </section>
     <details class="install">
       <summary>Добавить NoSmoking на iPhone</summary>
@@ -95,6 +126,44 @@
       <p id="last-log"></p>
       <button class="button neutral" id="undo-log" type="button">Отменить последнюю запись</button>
     </div>
+  </dialog>
+  <dialog id="support-dialog" aria-labelledby="support-title">
+    <h2 id="support-title">Пауза на минуту</h2>
+    <p>Отложи решение на минуту. Дыши спокойно и в удобном темпе. Можно выпить воды или пройтись.</p>
+    <div class="pause-display">
+      <strong id="pause-clock">01:00</strong>
+      <progress id="pause-bar" max="60" value="60" aria-label="Оставшееся время паузы"></progress>
+    </div>
+    <p id="pause-status" role="status" hidden>Минута прошла. Если тяга осталась, сделай ещё одну паузу.</p>
+    <div class="dialog-actions">
+      <button class="button neutral" type="button" data-close>Закрыть</button>
+      <button class="button neutral" id="restart-pause" type="button" hidden>Ещё минута</button>
+      <button class="button primary" id="record-overcame" type="button">Переждал тягу</button>
+    </div>
+  </dialog>
+
+  <dialog id="journal-dialog" aria-labelledby="journal-dialog-title">
+    <form id="journal-form">
+      <h2 id="journal-dialog-title">Запись о тяге</h2>
+      <label>Сила тяги <output id="craving-value">5/10</output>
+        <input type="range" min="1" max="10" value="5" name="craving">
+      </label>
+      <label>Что её вызвало?
+        <select name="trigger">
+          <option value="">Не указывать</option>
+          <option>Стресс</option><option>Кофе</option><option>После еды</option>
+          <option>Скука</option><option>Компания</option><option>Алкоголь</option>
+          <option>Утро</option><option>Дорога</option><option>Другое</option>
+        </select>
+      </label>
+      <label>Заметка<textarea name="note" rows="3" maxlength="500" placeholder="Что сработало?"></textarea></label>
+      <label class="checkbox"><input type="checkbox" name="overcame"> Переждал без сигареты</label>
+      <p class="form-note">Запись останется на этом устройстве.</p>
+      <div class="dialog-actions">
+        <button class="button neutral" type="button" data-close>Отмена</button>
+        <button class="button primary" type="submit">Сохранить</button>
+      </div>
+    </form>
   </dialog>
 </body>
 </html>

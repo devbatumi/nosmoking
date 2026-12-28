@@ -1,27 +1,29 @@
+import { milestoneGroups, milestones } from './milestones.js';
+
 const minute = 60_000;
 const hour = 60 * minute;
 const day = 24 * hour;
-const year = 365 * day;
 
-const milestones = [
-  { after: 20 * minute, period: 'Около 20 минут', title: 'Пульс и давление', detail: 'Пульс и артериальное давление начинают снижаться.' },
-  { after: 12 * hour, period: 'Около 12 часов', title: 'Угарный газ', detail: 'Уровень угарного газа в крови приближается к обычному.' },
-  { after: 14 * day, period: '2–12 недель', title: 'Кровообращение и лёгкие', detail: 'Кровообращение и работа лёгких постепенно улучшаются.' },
-  { after: 30 * day, period: '1–9 месяцев', title: 'Дыхание', detail: 'Кашель и одышка могут уменьшиться.' },
-  { after: year, period: 'Около 1 года', title: 'Коронарное здоровье', detail: 'Риск ишемической болезни сердца примерно вдвое ниже, чем при продолжении курения.' },
-  { after: 5 * year, period: '5–15 лет', title: 'Риск инсульта', detail: 'Риск постепенно приближается к уровню людей, которые не курят.' },
-  { after: 10 * year, period: 'Около 10 лет', title: 'Риск рака лёгких', detail: 'Риск рака лёгких примерно вдвое ниже, чем при продолжении курения.' },
-  { after: 15 * year, period: 'Около 15 лет', title: 'Долгосрочный риск для сердца', detail: 'Риск ишемической болезни сердца приближается к уровню людей, которые не курят.' },
+const catPoses = [
+  { day: 0, pose: 'rest', label: 'Отдыхает', alt: 'Рыжий кот свернулся клубком' },
+  { day: 3, pose: 'curious', label: 'Осматривается', alt: 'Рыжий кот сидит и смотрит вокруг' },
+  { day: 14, pose: 'stretch', label: 'Встаёт на лапы и потягивается', alt: 'Рыжий кот потягивается' },
+  { day: 66, pose: 'playful', label: 'Бодр и готов играть', alt: 'Бодрый рыжий кот с поднятым хвостом' },
 ];
 
 const storageKey = 'nosmoking.progress.v1';
-const defaults = { startedAt: null, perDay: 20, packSize: 20, packPrice: 0, currency: 'RUB', minutes: 5, logs: [] };
+const defaults = { startedAt: null, perDay: 20, packSize: 20, packPrice: 0, currency: 'RUB', minutes: 5, logs: [], journal: [] };
 const currencies = { RUB: '₽', GEL: '₾', USD: '$', EUR: '€', KZT: '₸' };
-const main = document.querySelector('main');
 const elements = Object.fromEntries([...document.querySelectorAll('[id]')].map(element => [element.id, element]));
 const form = elements['settings-form'];
 const settingsDialog = elements['settings-dialog'];
 const logDialog = elements['log-dialog'];
+const supportDialog = elements['support-dialog'];
+const journalDialog = elements['journal-dialog'];
+const journalForm = elements['journal-form'];
+let pauseUntil = 0;
+let pauseTimer;
+let shownPhase;
 const number = new Intl.NumberFormat('ru-RU');
 const decimal = new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const precision = new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 4, maximumFractionDigits: 4 });
@@ -50,6 +52,7 @@ function persist(next) {
   }
   state = next;
   render();
+  renderJournal();
   return true;
 }
 
@@ -100,17 +103,87 @@ function setText(id, value) {
   if (elements[id].textContent !== value) elements[id].textContent = value;
 }
 
-const stageRows = milestones.map(stage => {
-  const row = document.createElement('li');
-  row.className = 'stage';
-  row.innerHTML = '<span class="stage-mark" aria-hidden="true"></span><div><h3></h3><p></p></div><div class="stage-progress"><strong></strong><progress max="1"></progress></div>';
-  row.querySelector('h3').textContent = stage.period + ' · ' + stage.title;
-  row.querySelector('p').textContent = stage.detail;
-  const bar = row.querySelector('progress');
-  bar.setAttribute('aria-label', stage.title + ' — время до ориентира');
-  elements.timeline.append(row);
-  return { row, bar, mark: row.querySelector('.stage-mark'), label: row.querySelector('strong') };
+const phases = milestoneGroups.map(group => {
+  const phase = document.createElement('details');
+  phase.className = 'phase';
+  const summary = document.createElement('summary');
+  summary.textContent = group.label;
+  const count = document.createElement('span');
+  count.className = 'phase-count';
+  summary.append(count);
+  const list = document.createElement('ol');
+  list.className = 'stages';
+  const rows = group.stages.map(stage => {
+    const row = document.createElement('li');
+    row.className = 'stage';
+    row.innerHTML = '<span class="stage-mark" aria-hidden="true"></span><div><span class="stage-period"></span><h3></h3></div><div class="stage-progress"><strong></strong><progress max="1"></progress></div>';
+    row.querySelector('.stage-period').textContent = stage.period;
+    const heading = row.querySelector('h3');
+    heading.textContent = stage.title;
+    if (stage.detail) {
+      const description = document.createElement('p');
+      description.textContent = stage.detail;
+      heading.after(description);
+    }
+    const bar = row.querySelector('progress');
+    bar.setAttribute('aria-label', stage.title + ' — время до ориентира');
+    list.append(row);
+    return { stage, row, bar, mark: row.querySelector('.stage-mark'), label: row.querySelector('strong') };
+  });
+  phase.append(summary, list);
+  elements.timeline.append(phase);
+  return { phase, count, rows };
 });
+
+function renderMilestones(elapsed, configured) {
+  const next = milestones.find(stage => elapsed < stage.after);
+  const nextProgress = next ? elapsed / next.after : 1;
+  const completed = milestones.filter(stage => elapsed >= stage.after).length;
+  setText('next-label', next ? 'Ближайший этап' : 'Маршрут пройден');
+  setText('next-title', next ? next.title : 'Все этапы пройдены');
+  setText('next-period', next ? next.period : '');
+  setText('next-remaining', next ? (configured ? 'Осталось ' + durationUntil(next.after - elapsed) : 'Отсчёт начнётся после настройки') : 'Отсчёт продолжается');
+  setText('next-percent', percent(nextProgress));
+  setText('completed', completed + ' из ' + milestones.length + ' этапов пройдено');
+  elements['next-bar'].value = nextProgress;
+
+  const activePhase = phases.find(({ rows }) => rows.some(({ stage }) => stage === next)) ?? phases.at(-1);
+  if (activePhase !== shownPhase) {
+    activePhase.phase.open = true;
+    shownPhase = activePhase;
+  }
+  for (const { count, rows } of phases) {
+    let done = 0;
+    for (const { stage, row, bar, mark, label } of rows) {
+      const progress = Math.min(1, elapsed / stage.after);
+      if (progress === 1) done++;
+      row.dataset.active = String(stage === next);
+      row.dataset.done = String(progress === 1);
+      bar.value = progress;
+      const text = percent(progress);
+      if (label.textContent !== text) label.textContent = text;
+      const symbol = progress === 1 ? '✓' : stage === next ? '→' : '·';
+      if (mark.textContent !== symbol) mark.textContent = symbol;
+    }
+    const text = done + '/' + rows.length;
+    if (count.textContent !== text) count.textContent = text;
+  }
+}
+
+function renderCat(elapsed) {
+  const catDays = Math.min(catPoses.at(-1).day, elapsed / day);
+  const next = catPoses.findIndex(stage => catDays < stage.day);
+  const pose = next === -1 ? catPoses.at(-1) : catPoses[next - 1];
+  const portrait = elements['cat-portrait'];
+  if (portrait.dataset.pose !== pose.pose) {
+    portrait.dataset.pose = pose.pose;
+    portrait.setAttribute('aria-label', pose.alt);
+  }
+  setText('cat-state', pose.label);
+  setText('cat-days', Math.floor(catDays) + ' / 66 дней');
+  setText('cat-next', next === -1 ? '66 дней без сигарет. Маршрут котика пройден.' : 'Следующая перемена — на отметке ' + catPoses[next].day + ' ' + dayWord(catPoses[next].day) + '.');
+  elements['cat-bar'].value = catDays;
+}
 
 function render() {
   const now = Date.now();
@@ -139,25 +212,11 @@ function render() {
   setText('time-saved', configured ? savedTime : '—');
   setText('metrics-note', 'Оценка по прежним привычкам с учётом записанных сигарет.' + (logs.length ? ' Записано: ' + number.format(logs.length) + ' ' + cigarettesWord(logs.length) + '.' : ''));
 
-  const next = milestones.find(stage => elapsed < stage.after);
-  setText('next-label', next ? 'Ближайший этап' : 'Этапы восстановления');
-  setText('next-title', next ? next.title : 'Все этапы пройдены');
-  setText('next-remaining', next ? (configured ? 'Осталось ' + durationUntil(next.after - elapsed) : next.period) : 'Отсчёт продолжается');
-  const nextProgress = next ? elapsed / next.after : 1;
-  setText('next-percent', percent(nextProgress));
-  elements.dial.style.setProperty('--fill', String(nextProgress * 100) + '%');
-
-  for (const [index, stage] of milestones.entries()) {
-    const { row, bar, mark, label } = stageRows[index];
-    const progress = Math.min(1, elapsed / stage.after);
-    row.dataset.active = String(stage === next);
-    row.dataset.done = String(progress === 1);
-    bar.value = progress;
-    const text = percent(progress);
-    if (label.textContent !== text) label.textContent = text;
-    const symbol = progress === 1 ? '✓' : stage === next ? '→' : '·';
-    if (mark.textContent !== symbol) mark.textContent = symbol;
-  }
+  const interval = day / state.perDay;
+  const untilNextCigarette = interval * (avoided + logs.length + 1) - (now - state.startedAt);
+  setText('next-cigarette', configured ? durationUntil(untilNextCigarette) : 'После начала отсчёта');
+  renderCat(elapsed);
+  renderMilestones(elapsed, configured);
 }
 
 function openSettings() {
@@ -223,11 +282,88 @@ elements['undo-log'].addEventListener('click', () => {
   announce(saved ? 'Последняя запись удалена. Предыдущий отсчёт восстановлен.' : 'Браузер не смог удалить запись.');
 });
 
-main.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click', () => button.closest('dialog').close()));
+function renderJournal() {
+  const entries = state.journal;
+  const handled = entries.filter(entry => entry.overcame).length;
+  setText('journal-summary', entries.length ? 'Записей: ' + entries.length + ' · Переждал без сигареты: ' + handled : 'Отмечай силу тяги и что её вызвало, чтобы увидеть повторяющиеся ситуации.');
+  const rows = entries.slice().reverse().map(entry => {
+    const row = document.createElement('li');
+    const date = document.createElement('time');
+    date.dateTime = new Date(entry.time).toISOString();
+    date.textContent = dateLabel.format(entry.time);
+    const title = document.createElement('strong');
+    title.textContent = 'Тяга ' + entry.craving + '/10' + (entry.trigger ? ' · ' + entry.trigger : '') + (entry.overcame ? ' · Переждал' : '');
+    row.append(date, title);
+    if (entry.note) {
+      const note = document.createElement('p');
+      note.textContent = entry.note;
+      row.append(note);
+    }
+    return row;
+  });
+  elements['journal-list'].replaceChildren(...rows);
+}
+
+function openJournal(overcame = false) {
+  journalForm.reset();
+  journalForm.elements.overcame.checked = overcame;
+  setText('craving-value', journalForm.elements.craving.value + '/10');
+  journalDialog.showModal();
+}
+
+function updatePause() {
+  const seconds = Math.max(0, Math.ceil((pauseUntil - Date.now()) / 1000));
+  setText('pause-clock', Math.floor(seconds / 60).toString().padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0'));
+  elements['pause-bar'].value = seconds;
+  elements['pause-status'].hidden = seconds !== 0;
+  elements['restart-pause'].hidden = seconds !== 0;
+  if (!seconds) clearInterval(pauseTimer);
+}
+
+function restartPause() {
+  clearInterval(pauseTimer);
+  pauseUntil = Date.now() + minute;
+  updatePause();
+  pauseTimer = setInterval(updatePause, 250);
+}
+
+elements.support.addEventListener('click', () => {
+  supportDialog.showModal();
+  restartPause();
+});
+supportDialog.addEventListener('close', () => clearInterval(pauseTimer));
+elements['restart-pause'].addEventListener('click', restartPause);
+elements['record-overcame'].addEventListener('click', () => {
+  supportDialog.close();
+  openJournal(true);
+});
+elements['open-journal'].addEventListener('click', () => openJournal());
+journalForm.elements.craving.addEventListener('input', event => setText('craving-value', event.target.value + '/10'));
+journalForm.addEventListener('submit', event => {
+  event.preventDefault();
+  const fields = new FormData(journalForm);
+  const entry = {
+    time: Date.now(),
+    craving: Number(fields.get('craving')),
+    trigger: fields.get('trigger'),
+    note: fields.get('note').trim(),
+    overcame: fields.has('overcame'),
+  };
+  if (persist({ ...state, journal: [...state.journal, entry] })) {
+    journalDialog.close();
+    elements.notice.hidden = true;
+    elements.journal.scrollIntoView();
+    return;
+  }
+  announce('Браузер не смог сохранить запись дневника.');
+  journalDialog.close();
+});
+document.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click', () => button.closest('dialog').close()));
 window.addEventListener('storage', event => {
   if (event.key === storageKey || event.key === null) {
     state = readState();
     render();
+    renderJournal();
   }
 });
 document.addEventListener('visibilitychange', () => {
@@ -235,6 +371,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 render();
+renderJournal();
 setInterval(() => {
   if (!document.hidden && state.startedAt !== null) render();
 }, 250);
