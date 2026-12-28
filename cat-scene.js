@@ -1,0 +1,234 @@
+const atlasPaths = {
+  rest: 'cat-atlas.png',
+  motion: 'cat-motion.png',
+  recovery: 'cat-recovery.png',
+  walk: 'cat-walk.png',
+  run: 'cat-run.png',
+};
+
+const clamp = (value, min = 0, max = 1) => Math.min(max, Math.max(min, value));
+const mix = (from, to, amount) => from + (to - from) * amount;
+const ease = t => t * t * (3 - 2 * t);
+const between = (t, start, end) => clamp((t - start) / (end - start));
+const arc = (t, start, end) => t > start && t < end ? Math.sin(Math.PI * between(t, start, end)) : 0;
+
+function atlasFrame(atlas, index, columns = 2, rows = 2) {
+  return { atlas, index, columns, rows };
+}
+
+const frames = {
+  tired: atlasFrame('motion', 0),
+  sleep: atlasFrame('rest', 0),
+  attentive: atlasFrame('rest', 1),
+  standing: atlasFrame('rest', 3),
+  stretch: atlasFrame('rest', 2),
+  swat: atlasFrame('recovery', 3),
+  limp: Array.from({ length: 4 }, (_, i) => atlasFrame('walk', i, 4, 2)),
+  walk: Array.from({ length: 4 }, (_, i) => atlasFrame('walk', i + 4, 4, 2)),
+  run: Array.from({ length: 8 }, (_, i) => atlasFrame('run', i, 4, 2)),
+};
+
+function loadAtlases() {
+  const images = {};
+  const downloads = Object.entries(atlasPaths).map(async ([name, path]) => {
+    const image = new Image();
+    image.src = new URL('./assets/' + path, import.meta.url).href;
+    await image.decode();
+    images[name] = image;
+  });
+  return { images, ready: Promise.all(downloads) };
+}
+
+function strideFrame(sequence, stride) {
+  const phase = (stride % 1 + 1) % 1;
+  return sequence[Math.floor(phase * sequence.length)];
+}
+
+function restPose(stage) {
+  return stage.day < 14 ? frames.tired : frames.sleep;
+}
+
+function choreography(stage, fraction, width, size, called) {
+  const left = width * .03 + size * .5;
+  const strong = stage.day >= 14;
+  const running = stage.day >= 66;
+  const reach = stage.day === 0 ? .43 : stage.day === 3 ? .58 : .91;
+  const walkingLimit = stage.day === 0 ? size * 1.35 : stage.day === 3 ? size * 2.15 : width;
+  const right = Math.max(left, Math.min(width - size * .59, left + width * reach, left + walkingLimit));
+  const span = right - left;
+  const direction = fraction < .59 ? 1 : -1;
+  const awake = ease(between(fraction, .015, .105)) * (1 - ease(between(fraction, .925, 1)));
+  const out = strong
+    ? .60 * ease(between(fraction, .11, .44)) + .40 * ease(between(fraction, .44, .55))
+    : ease(between(fraction, .11, .52));
+  const back = ease(between(fraction, .63, .94));
+  const x = mix(left, right, out - back);
+  const turned = arc(fraction, .54, .64);
+  const traveled = span * (fraction >= .63 ? 1 + back : out);
+  const moving = fraction > .105 && fraction < .945;
+  const sprint = running || (stage.day === 30 && fraction > .45 && fraction < .55);
+  const stride = traveled / (size * (sprint ? .66 : stage.day === 0 ? .29 : .41));
+  const sequence = sprint ? frames.run : stage.day < 14 ? frames.limp : frames.walk;
+  const jump = strong && moving
+    ? (arc(fraction, .4, .52) * (stage.day >= 30 ? .12 : .055) +
+      (called && running ? arc(fraction, .69, .79) * .14 : 0)) * size
+    : 0;
+  const approach = stage.day < 14 ? frames.limp[0] : frames.standing;
+  const actor = moving ? strideFrame(sequence, stride) : approach;
+  const swat = strong ? ease(between(fraction, .36, .44)) * (1 - ease(between(fraction, .46, .52))) : 0;
+  const stretch = stage.day === 14 ? arc(fraction, .04, .135) : 0;
+  const pose = stretch > 0 ? frames.stretch : frames.swat;
+  const ballRadius = size * .073;
+  const kickFrom = left + span * .6 + size * .36;
+  const kickTo = Math.min(width - ballRadius, right + size * .44);
+  const roll = ease(between(fraction, .44, .58));
+  const returnRoll = ease(between(fraction, .63, .85));
+  const ballX = mix(kickFrom, kickTo, roll - returnRoll);
+  return { x, left, direction, awake, jump, turned, actor, pose, poseWeight: Math.max(swat, stretch), ballX,
+    ballLift: (called || stage.day >= 30) ? arc(fraction, .44, .58) * size * .12 : 0 };
+}
+
+export function createCatScene(area, canvas) {
+  const context = canvas.getContext('2d');
+  if (!context) return { setState() {}, react() {}, setPaused() {}, setReducedMotion() {} };
+  const { images, ready } = loadAtlases();
+  let scene = null;
+  let loaded = false;
+  let pausedAt = null;
+  let frameId = null;
+  let lastDrawAt = null;
+  let width = 0;
+  let height = 0;
+  let onscreen = true;
+
+  function drawFrame(frame, x, floor, size, direction, stretch = 1) {
+    const image = images[frame.atlas];
+    const cellW = image.naturalWidth / frame.columns;
+    const cellH = image.naturalHeight / frame.rows;
+    const drawnW = size * Math.min(1.2, cellW / cellH);
+    context.save();
+    context.translate(x, floor);
+    context.scale(direction, stretch);
+    context.drawImage(image, (frame.index % frame.columns) * cellW, Math.floor(frame.index / frame.columns) * cellH,
+      cellW, cellH, -drawnW / 2, -size * .82, drawnW, size);
+    context.restore();
+  }
+
+  function drawBall(x, y, radius, rotation) {
+    context.save();
+    context.translate(x, y);
+    const color = context.createRadialGradient(-radius * .32, -radius * .32, 0, 0, 0, radius);
+    color.addColorStop(0, '#ffefc8');
+    color.addColorStop(.52, '#f6bc83');
+    color.addColorStop(1, '#bf6594');
+    context.fillStyle = color;
+    context.beginPath();
+    context.arc(0, 0, radius, 0, Math.PI * 2);
+    context.fill();
+    context.clip();
+    context.rotate(rotation);
+    context.strokeStyle = '#fff1aa89';
+    context.lineWidth = radius * .25;
+    context.beginPath();
+    context.ellipse(0, 0, radius * .6, radius * 1.32, .35, 0, Math.PI * 2);
+    context.stroke();
+    context.restore();
+  }
+
+  function draw(now) {
+    if (!scene || width === 0 || !loaded) return;
+    const size = Math.min(height * .94, width * .54, 220);
+    const floor = height * .86;
+    lastDrawAt = pausedAt ?? now;
+    const elapsed = (lastDrawAt - scene.started) / 1000;
+    const fraction = scene.rest ? 0 : clamp(elapsed / scene.stage.active);
+    const motion = choreography(scene.stage, fraction, width, size, scene.called);
+    const still = scene.rest || scene.reduced;
+    context.clearRect(0, 0, width, height);
+    const x = still ? motion.left : motion.x;
+    const ground = still ? floor : floor - motion.jump;
+
+    if (!still) {
+      const shadowScale = 1 - motion.jump / size;
+      context.fillStyle = '#140e2b55';
+      context.beginPath();
+      context.ellipse(x, floor + 1, size * .28 * shadowScale, size * .043 * shadowScale, 0, 0, Math.PI * 2);
+      context.fill();
+    }
+    const breathing = scene.reduced ? 1 : 1 + Math.sin(elapsed * 2.4) * .022;
+    if (scene.rest || (!scene.reduced && motion.awake < .48)) {
+      drawFrame(restPose(scene.stage), x, floor, size, 1, breathing);
+    } else if (scene.reduced) {
+      drawFrame(motion.actor, x, ground, size, 1);
+    } else {
+      const turnFront = scene.stage.day >= 14 && motion.turned > .94;
+      const frame = turnFront ? frames.attentive : motion.poseWeight > .52 ? motion.pose : motion.actor;
+      const turnWidth = 1 - motion.turned * .24;
+      const direction = turnFront ? 1 : motion.direction;
+      const wakeStretch = .96 + motion.awake * .04;
+      drawFrame(frame, x, ground, size, direction * turnWidth, wakeStretch);
+    }
+    if (scene.stage.day >= 14) {
+      const ballX = motion.ballX;
+      drawBall(ballX, floor - size * .075 - (still ? 0 : motion.ballLift), size * .073, ballX / (size * .073));
+    }
+    area.dataset.drawn = 'true';
+  }
+
+  function schedule() {
+    if (frameId !== null || !loaded || !scene || document.hidden || !onscreen) return;
+    frameId = requestAnimationFrame(now => {
+      frameId = null;
+      draw(now);
+      if (pausedAt === null && !scene.reduced) schedule();
+    });
+  }
+
+  const resize = new ResizeObserver(entries => {
+    ({ width, height } = entries[0].contentRect);
+    const density = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(width * density);
+    canvas.height = Math.round(height * density);
+    context.setTransform(density, 0, 0, density, 0, 0);
+    schedule();
+  });
+  resize.observe(area);
+  const intersection = new IntersectionObserver(([entry]) => {
+    onscreen = entry.isIntersecting;
+    schedule();
+  });
+  intersection.observe(area);
+  document.addEventListener('visibilitychange', schedule);
+  ready.then(() => {
+    loaded = true;
+    schedule();
+  }).catch(() => {
+    // The resting illustration remains visible if an animation atlas fails to load.
+  });
+
+  return {
+    setState(stage, rest, called, reduced) {
+      scene = { stage, rest, called, reduced, started: pausedAt ?? performance.now() };
+      schedule();
+    },
+    react() {
+      if (scene) scene.called = true;
+    },
+    setPaused(paused) {
+      const now = performance.now();
+      if (paused) {
+        pausedAt = lastDrawAt !== null && lastDrawAt >= (scene?.started ?? now) ? lastDrawAt : now;
+      } else if (pausedAt !== null) {
+        if (scene) scene.started += now - pausedAt;
+        pausedAt = null;
+      }
+      schedule();
+    },
+    setReducedMotion(reduced) {
+      if (scene) {
+        scene.reduced = reduced;
+        schedule();
+      }
+    },
+  };
+}

@@ -9,8 +9,8 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/icon-192.png">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="./styles.css?v=4">
-  <script type="module" src="./app.js?v=4"></script>
+  <link rel="stylesheet" href="./styles.css?v=6">
+  <script type="module" src="./app.js?v=6"></script>
   <title>NoSmoking — прогресс без сигарет</title>
 </head>
 <body>
@@ -32,12 +32,10 @@
         </div>
         <button class="cat-pause" id="cat-pause" type="button" aria-label="Приостановить анимацию котика">Пауза</button>
       </div>
-      <div class="cat-playground">
+      <div class="cat-playground" id="cat-playground">
         <span class="cat-bed" aria-hidden="true"></span>
-        <span class="cat-ball" aria-hidden="true"></span>
-        <div class="cat-runner">
-          <div class="cat-portrait" id="cat-portrait" role="img" aria-label="Рыжий кот"></div>
-        </div>
+        <span class="cat-still" aria-hidden="true"></span>
+        <canvas class="cat-canvas" id="cat-canvas" role="img" aria-label="Рыжий кот"></canvas>
         <button class="cat-call" id="cat-call" type="button" aria-label="Позвать котика">Позвать котика</button>
       </div>
       <div class="cat-track">

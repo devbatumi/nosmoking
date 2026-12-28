@@ -1,5 +1,5 @@
 import { milestoneGroups, milestones } from './milestones.js';
-import { renderCompanion } from './companion.js';
+import { renderCompanion } from './companion.js?v=6';
 import { bindSettings, openSettings } from './settings.js';
 
 const minute = 60_000;
