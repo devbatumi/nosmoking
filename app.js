@@ -5,10 +5,11 @@ const hour = 60 * minute;
 const day = 24 * hour;
 
 const catPoses = [
-  { day: 0, pose: 'rest', label: 'Отдыхает', alt: 'Рыжий кот свернулся клубком' },
-  { day: 3, pose: 'curious', label: 'Осматривается', alt: 'Рыжий кот сидит и смотрит вокруг' },
+  { day: 0, pose: 'rest', label: 'Отдыхает и набирается сил', alt: 'Худенький рыжий кот лежит и отдыхает' },
+  { day: 3, pose: 'curious', label: 'Поднял голову и осматривается', alt: 'Рыжий кот сидит и смотрит вокруг' },
   { day: 14, pose: 'stretch', label: 'Встаёт на лапы и потягивается', alt: 'Рыжий кот потягивается' },
-  { day: 66, pose: 'playful', label: 'Бодр и готов играть', alt: 'Бодрый рыжий кот с поднятым хвостом' },
+  { day: 30, pose: 'walk', label: 'Гуляет и играет', alt: 'Рыжий кот гуляет с поднятым хвостом' },
+  { day: 66, pose: 'playful', label: 'Окреп и носится по площадке', alt: 'Бодрый рыжий кот бегает по площадке' },
 ];
 
 const storageKey = 'nosmoking.progress.v1';
@@ -24,6 +25,7 @@ const journalForm = elements['journal-form'];
 let pauseUntil = 0;
 let pauseTimer;
 let shownPhase;
+let catPaused = false;
 const number = new Intl.NumberFormat('ru-RU');
 const decimal = new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const precision = new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 4, maximumFractionDigits: 4 });
@@ -175,13 +177,14 @@ function renderCat(elapsed) {
   const next = catPoses.findIndex(stage => catDays < stage.day);
   const pose = next === -1 ? catPoses.at(-1) : catPoses[next - 1];
   const portrait = elements['cat-portrait'];
-  if (portrait.dataset.pose !== pose.pose) {
-    portrait.dataset.pose = pose.pose;
+  const card = elements['cat-card'];
+  if (card.dataset.pose !== pose.pose) {
+    card.dataset.pose = pose.pose;
     portrait.setAttribute('aria-label', pose.alt);
   }
   setText('cat-state', pose.label);
   setText('cat-days', Math.floor(catDays) + ' / 66 дней');
-  setText('cat-next', next === -1 ? '66 дней без сигарет. Маршрут котика пройден.' : 'Следующая перемена — на отметке ' + catPoses[next].day + ' ' + dayWord(catPoses[next].day) + '.');
+  setText('cat-next', next === -1 ? 'Маршрут пройден' : 'Следующий этап · ' + catPoses[next].day + ' ' + dayWord(catPoses[next].day));
   elements['cat-bar'].value = catDays;
 }
 
@@ -229,6 +232,13 @@ function openSettings() {
   }
   settingsDialog.showModal();
 }
+
+elements['cat-pause'].addEventListener('click', () => {
+  catPaused = !catPaused;
+  elements['cat-card'].dataset.paused = String(catPaused);
+  setText('cat-pause', catPaused ? 'Продолжить' : 'Пауза');
+  elements['cat-pause'].setAttribute('aria-label', catPaused ? 'Продолжить анимацию котика' : 'Приостановить анимацию котика');
+});
 
 elements.settings.addEventListener('click', openSettings);
 elements.start.addEventListener('click', openSettings);

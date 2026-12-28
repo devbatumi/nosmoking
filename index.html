@@ -24,6 +24,28 @@
   </header>
 
   <main class="frame">
+    <section class="cat-card" id="cat-card" data-pose="rest" aria-labelledby="cat-title">
+      <div class="cat-head">
+        <div>
+          <h2 id="cat-title">Котик</h2>
+          <p id="cat-state">Отдыхает и набирается сил</p>
+        </div>
+        <button class="cat-pause" id="cat-pause" type="button" aria-label="Приостановить анимацию котика">Пауза</button>
+      </div>
+      <div class="cat-playground">
+        <div class="cat-runner">
+          <div class="cat-portrait" id="cat-portrait" role="img" aria-label="Худенький рыжий кот лежит и отдыхает"></div>
+        </div>
+      </div>
+      <div class="cat-track">
+        <div class="cat-goal">
+          <span id="cat-next">Следующий этап · 3 дня</span>
+          <strong id="cat-days">0 / 66 дней</strong>
+        </div>
+        <progress id="cat-bar" max="66" value="0" aria-label="Дни без сигарет на маршруте котика"></progress>
+      </div>
+    </section>
+
     <section class="overview" aria-labelledby="heading">
       <div class="hero">
         <h1 id="heading">Время без сигарет</h1>
@@ -43,19 +65,6 @@
         <h2 id="next-title"></h2>
         <p class="remaining" id="next-remaining"></p>
         <p class="completed" id="completed"></p>
-      </div>
-    </section>
-
-    <section class="cat-card" aria-labelledby="cat-title">
-      <div class="cat-portrait" id="cat-portrait" data-pose="rest" role="img" aria-label="Рыжий кот свернулся клубком"></div>
-      <div class="cat-content">
-        <h2 id="cat-title">Котик на пути к 66 дням</h2>
-        <p id="cat-state">Отдыхает</p>
-        <div class="cat-track">
-          <progress id="cat-bar" max="66" value="0" aria-label="Дни без сигарет на маршруте котика"></progress>
-          <strong id="cat-days">0 / 66 дней</strong>
-        </div>
-        <p class="cat-next" id="cat-next">Следующая перемена — на отметке 3 дня.</p>
       </div>
     </section>
 
