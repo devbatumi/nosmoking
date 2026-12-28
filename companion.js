@@ -1,4 +1,4 @@
-import { createCatScene } from './cat-scene.js';
+import { createCatScene } from './cat-scene.js?v=8';
 
 const day = 86_400_000;
 const route = [
@@ -40,7 +40,8 @@ function tick(now) {
   setActivity(!resting, now);
 }
 
-export function renderCompanion(elapsed) {
+export function renderCompanion(elapsed, mode) {
+  scene.setModel(mode === 'model');
   const catDays = Math.min(route.at(-1).day, elapsed / day);
   const index = route.findLastIndex(stage => catDays >= stage.day);
   const newPhase = route[index];

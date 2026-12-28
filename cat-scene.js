@@ -1,3 +1,5 @@
+import { drawModel } from './cat-model.js';
+
 const atlasPaths = {
   rest: 'cat-atlas.png',
   motion: 'cat-motion.png',
@@ -84,14 +86,15 @@ function choreography(stage, fraction, width, size, called) {
   const roll = ease(between(fraction, .44, .58));
   const returnRoll = ease(between(fraction, .63, .85));
   const ballX = mix(kickFrom, kickTo, roll - returnRoll);
-  return { x, left, direction, awake, jump, turned, actor, pose, poseWeight: Math.max(swat, stretch), ballX,
+  return { traveled, swat, stretch, x, left, direction, awake, jump, turned, actor, pose, poseWeight: Math.max(swat, stretch), ballX,
     ballLift: (called || stage.day >= 30) ? arc(fraction, .44, .58) * size * .12 : 0 };
 }
 
 export function createCatScene(area, canvas) {
   const context = canvas.getContext('2d');
-  if (!context) return { setState() {}, react() {}, setPaused() {}, setReducedMotion() {} };
-  const { images, ready } = loadAtlases();
+  if (!context) return { setModel() {}, setState() {}, react() {}, setPaused() {}, setReducedMotion() {} };
+  let model = false;
+  let images;
   let scene = null;
   let loaded = false;
   let pausedAt = null;
@@ -136,7 +139,7 @@ export function createCatScene(area, canvas) {
   }
 
   function draw(now) {
-    if (!scene || width === 0 || !loaded) return;
+    if (!scene || width === 0 || (!model && !loaded)) return;
     const size = Math.min(height * .94, width * .54, 220);
     const floor = height * .86;
     lastDrawAt = pausedAt ?? now;
@@ -156,7 +159,9 @@ export function createCatScene(area, canvas) {
       context.fill();
     }
     const breathing = scene.reduced ? 1 : 1 + Math.sin(elapsed * 2.4) * .022;
-    if (scene.rest || (!scene.reduced && motion.awake < .48)) {
+    if (model) {
+      drawModel(context, x, ground, size, scene, motion, fraction, scene.reduced ? 0 : elapsed);
+    } else if (scene.rest || (!scene.reduced && motion.awake < .48)) {
       drawFrame(restPose(scene.stage), x, floor, size, 1, breathing);
     } else if (scene.reduced) {
       drawFrame(motion.actor, x, ground, size, 1);
@@ -176,7 +181,7 @@ export function createCatScene(area, canvas) {
   }
 
   function schedule() {
-    if (frameId !== null || !loaded || !scene || document.hidden || !onscreen) return;
+    if (frameId !== null || (!model && !loaded) || !scene || document.hidden || !onscreen) return;
     frameId = requestAnimationFrame(now => {
       frameId = null;
       draw(now);
@@ -199,14 +204,21 @@ export function createCatScene(area, canvas) {
   });
   intersection.observe(area);
   document.addEventListener('visibilitychange', schedule);
-  ready.then(() => {
-    loaded = true;
-    schedule();
-  }).catch(() => {
-    // The resting illustration remains visible if an animation atlas fails to load.
-  });
-
   return {
+    setModel(enabled) {
+      if (!enabled && !images) {
+        const atlases = loadAtlases();
+        images = atlases.images;
+        atlases.ready.then(() => {
+          loaded = true;
+          schedule();
+        }).catch(() => { /* Keep the fallback illustration visible. */ });
+      }
+      if (enabled === model) return;
+      model = enabled;
+      if (!enabled && !loaded) delete area.dataset.drawn;
+      schedule();
+    },
     setState(stage, rest, called, reduced) {
       scene = { stage, rest, called, reduced, started: pausedAt ?? performance.now() };
       schedule();

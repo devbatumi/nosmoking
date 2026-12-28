@@ -10,7 +10,7 @@
   <link rel="icon" href="./icons/icon-192.png">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <link rel="stylesheet" href="./styles.css?v=6">
-  <script type="module" src="./app.js?v=6"></script>
+  <script type="module" src="./app.js?v=8"></script>
   <title>NoSmoking — прогресс без сигарет</title>
 </head>
 <body>
@@ -105,7 +105,7 @@
 
   <dialog id="settings-dialog" aria-labelledby="settings-title">
     <form id="settings-form">
-      <h2 id="settings-title">Настройки отсчёта</h2>
+      <h2 id="settings-title">Настройки</h2>
       <fieldset class="start-fields">
         <legend>Последняя сигарета</legend>
         <div class="fields date-fields">
@@ -133,6 +133,7 @@
         <label>Цена пачки<input name="packPrice" type="text" inputmode="decimal" maxlength="13"></label>
         <label>Валюта<select name="currency"><option value="RUB">₽ · RUB</option><option value="GEL">₾ · GEL</option><option value="USD">$ · USD</option><option value="EUR">€ · EUR</option><option value="KZT">₸ · KZT</option></select></label>
         <label>Минут на сигарету<input name="minutes" type="text" inputmode="numeric" maxlength="2"></label>
+        <label>Режим котика<select name="catMode"><option value="classic">1 · Рисованный</option><option value="model">2 · 3D</option></select></label>
       </div>
       <p id="settings-error" class="settings-error" role="alert" hidden></p>
       <p class="form-note">Данные сохраняются на этом устройстве.</p>

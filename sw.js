@@ -1,5 +1,5 @@
-const cacheName = 'nosmoking-shell-v7';
-const shell = ['./', './index.html', './styles.css?v=6', './app.js?v=6', './milestones.js', './settings.js', './companion.js?v=6', './cat-scene.js', './assets/cat-atlas.png', './assets/cat-motion.png', './assets/cat-recovery.png', './assets/cat-walk.png', './assets/cat-run.png', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
+const cacheName = 'nosmoking-shell-v8';
+const shell = ['./', './index.html', './styles.css?v=6', './app.js?v=8', './milestones.js', './settings.js?v=8', './companion.js?v=8', './cat-scene.js?v=8', './cat-model.js', './assets/cat-atlas.png', './assets/cat-motion.png', './assets/cat-recovery.png', './assets/cat-walk.png', './assets/cat-run.png', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 const shellUrls = new Set(shell.map(path => new URL(path, self.registration.scope).href));
 
 self.addEventListener('install', event => {

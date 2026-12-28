@@ -1,6 +1,6 @@
 import { milestoneGroups, milestones } from './milestones.js';
-import { renderCompanion } from './companion.js?v=6';
-import { bindSettings, openSettings } from './settings.js';
+import { renderCompanion } from './companion.js?v=8';
+import { bindSettings, openSettings } from './settings.js?v=8';
 
 const minute = 60_000;
 const hour = 60 * minute;
@@ -188,7 +188,7 @@ function render() {
   const interval = day / state.perDay;
   const untilNextCigarette = interval * (avoided + logs.length + 1) - (now - state.startedAt);
   setText('next-cigarette', configured ? durationUntil(untilNextCigarette) : 'После начала отсчёта');
-  renderCompanion(elapsed);
+  renderCompanion(elapsed, state.catMode);
   renderMilestones(elapsed, configured);
 }
 

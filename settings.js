@@ -166,6 +166,7 @@ function readNumber(field, min, max, decimal = false) {
 
 export function openSettings(state) {
   unchangedStart = state.startedAt;
+  form.elements.catMode.value = state.catMode === 'model' ? 'model' : 'classic';
   quitDate.value = '';
   quitTime.value = '';
   if (state.startedAt !== null) setDate(state.startedAt);
@@ -194,7 +195,7 @@ export function bindSettings(save) {
     if (price === null) return;
     const time = readNumber(minutes, 1, 60);
     if (time === null) return;
-    if (save({ startedAt, perDay: daily, packSize: pack, packPrice: price, currency: currency.value, minutes: time })) {
+    if (save({ catMode: form.elements.catMode.value, startedAt, perDay: daily, packSize: pack, packPrice: price, currency: currency.value, minutes: time })) {
       dialog.close();
     } else {
       showError('Браузер не смог сохранить настройки.');
