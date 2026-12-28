@@ -3,21 +3,98 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#f5f3ea">
+  <meta name="theme-color" content="#122c24">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="NoSmoking">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/icon-192.png">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <link rel="stylesheet" href="./styles.css">
-  <title>NoSmoking</title>
+  <script type="module" src="./app.js"></script>
+  <title>NoSmoking — прогресс без сигарет</title>
 </head>
 <body>
-  <main>
-    <img class="icon" src="./icons/icon-192.png" width="72" height="72" alt="">
-    <h1>NoSmoking</h1>
-    <p>Приложение готовится к запуску.</p>
-    <p class="install">Чтобы закрепить его на iPhone, откройте эту страницу в Safari и выберите <strong>«Поделиться» → «На экран “Домой”»</strong>. Если Safari предложит открыть сайт как веб-приложение, включите эту настройку.</p>
+  <header class="site-header frame">
+    <a class="brand" href="./"><img src="./icons/icon-192.png" width="32" height="32" alt="">NoSmoking</a>
+    <div class="header-actions">
+      <a class="header-link" href="#health">Здоровье</a>
+      <button class="button quiet" id="settings" type="button">Настройки</button>
+    </div>
+  </header>
+
+  <main class="frame">
+    <section class="overview" aria-labelledby="heading">
+      <div class="hero">
+        <h1 id="heading">Без сигарет</h1>
+        <div class="days"><span id="days">0</span> <span id="day-unit">дней</span></div>
+        <div class="clock" id="clock">00:00:00</div>
+        <p class="since" id="since">Укажи дату последней сигареты, чтобы запустить отсчёт.</p>
+        <div class="hero-actions">
+          <button class="button primary" id="start" type="button">Начать отсчёт</button>
+          <button class="button quiet" id="log" type="button" hidden>Записать сигарету</button>
+        </div>
+      </div>
+      <div class="milestone">
+        <p class="milestone-label" id="next-label">Ближайший этап</p>
+        <div class="dial" id="dial" aria-hidden="true"><div class="dial-center"><strong id="next-percent">0,0000%</strong><span>по времени</span></div></div>
+        <h2 id="next-title"></h2>
+        <p class="remaining" id="next-remaining"></p>
+      </div>
+    </section>
+
+    <section class="metrics" aria-label="Статистика с начала отсчёта">
+      <div class="metric"><span>Не выкурено</span><strong id="avoided">—</strong><small id="avoided-unit">сигарет</small></div>
+      <div class="metric"><span>Сэкономлено</span><strong id="savings">—</strong><small id="currency-unit">₽</small></div>
+      <div class="metric"><span>Освободилось</span><strong id="time-saved">—</strong><small>времени</small></div>
+    </section>
+    <p class="metrics-note" id="metrics-note">Оценка по прежним привычкам с учётом записанных сигарет.</p>
+    <p class="notice" id="notice" role="status" hidden></p>
+
+    <section class="health" id="health" aria-labelledby="health-title">
+      <h2 id="health-title">Этапы восстановления</h2>
+      <p class="health-note">Процент показывает, какая доля времени до ориентира уже прошла. Сроки приблизительные и различаются у разных людей.</p>
+      <ol class="timeline" id="timeline"></ol>
+      <p class="sources">Источник сроков — <a href="https://www.who.int/news-room/questions-and-answers/item/tobacco-health-benefits-of-smoking-cessation" target="_blank" rel="noopener noreferrer">Всемирная организация здравоохранения</a>.</p>
+    </section>
+    <details class="install">
+      <summary>Добавить NoSmoking на iPhone</summary>
+      <p>Открой сайт в Safari, нажми «Поделиться» → «На экран “Домой”». Если появится переключатель «Открыть как веб-приложение», включи его.</p>
+    </details>
   </main>
+
+  <dialog id="settings-dialog" aria-labelledby="settings-title">
+    <form id="settings-form">
+      <h2 id="settings-title">Настройки отсчёта</h2>
+      <label>Когда была последняя сигарета?
+        <input type="datetime-local" name="startedAt" step="1">
+        <small>Пустое поле при первом запуске начнёт отсчёт сейчас.</small>
+      </label>
+      <div class="fields">
+        <label>Сигарет в день<input name="perDay" type="number" min="1" max="200" value="20" required></label>
+        <label>Сигарет в пачке<input name="packSize" type="number" min="1" max="100" value="20" required></label>
+        <label>Цена пачки<input name="packPrice" type="number" min="0" max="1000000" step="0.01" value="0" required></label>
+        <label>Валюта<select name="currency"><option value="RUB">₽ · RUB</option><option value="GEL">₾ · GEL</option><option value="USD">$ · USD</option><option value="EUR">€ · EUR</option><option value="KZT">₸ · KZT</option></select></label>
+        <label>Минут на сигарету<input name="minutes" type="number" min="1" max="60" value="5" required></label>
+      </div>
+      <p class="form-note">Данные сохраняются на этом устройстве.</p>
+      <div class="dialog-actions">
+        <button class="button neutral" type="button" data-close>Отмена</button>
+        <button class="button primary" type="submit">Сохранить</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="log-dialog" aria-labelledby="log-title">
+    <h2 id="log-title">Записать сигарету?</h2>
+    <p>Таймер серии и этапы начнут отсчёт с этой сигареты. Общая статистика продолжится с поправкой на запись.</p>
+    <div class="dialog-actions">
+      <button class="button neutral" type="button" data-close>Отмена</button>
+      <button class="button primary" id="confirm-log" type="button">Записать</button>
+    </div>
+    <div class="history" id="history" hidden>
+      <p id="last-log"></p>
+      <button class="button neutral" id="undo-log" type="button">Отменить последнюю запись</button>
+    </div>
+  </dialog>
 </body>
 </html>
