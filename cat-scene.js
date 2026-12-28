@@ -1,4 +1,4 @@
-import { drawModel } from './cat-model.js?v=9';
+import { drawModel } from './cat-model.js?v=10';
 
 const atlasPaths = {
   rest: 'cat-atlas.png',
@@ -109,6 +109,11 @@ export function createCatScene(area, canvas) {
   let lastX = 0;
   let pointer;
   let sound;
+  let flight;
+  let strideDistance = 0;
+  let facing = 1;
+  let lastBallY = 0;
+  let previousMotionTime = 0;
   function tone(purr) {
     if (!sound) return;
     const oscillator = sound.createOscillator();
@@ -124,26 +129,38 @@ export function createCatScene(area, canvas) {
     oscillator.start(); oscillator.stop(t+.37);
   }
   area.addEventListener('pointerdown', e => {
-    if (pausedAt !== null || !scene) return;
+    if (pausedAt !== null || !e.isPrimary || !scene) return;
     const rect=area.getBoundingClientRect();
     const px=e.clientX-rect.left, py=e.clientY-rect.top;
-    pointer={x:px,y:py,at:performance.now(), cat:Math.abs(px-lastX)<height*.37, ball:days>=14 && Math.abs(px-lastBall)<height*.14 && py>height*.55};
+    pointer={id:e.pointerId, px, py, vx:0, vy:0, sample:e.timeStamp, x:px,y:py,at:performance.now(), cat:Math.abs(px-lastX)<height*.37, ball:days>=14 && Math.hypot(px-lastBall,py-lastBallY)<height*.14};
     if(window.AudioContext) { sound ||= new AudioContext(); sound.resume().catch(()=>{}); }
     e.target.setPointerCapture(e.pointerId);
   });
   area.addEventListener('pointermove', e=>{
-    if(pointer) pointer.watch=clamp((e.clientX-area.getBoundingClientRect().left-lastX)/height,-.78,.78);
+    if (!pointer || pointer.id !== e.pointerId) return;
+    const rect = area.getBoundingClientRect();
+    const px = e.clientX-rect.left, py = e.clientY-rect.top;
+    const seconds = Math.max(.008,(e.timeStamp-pointer.sample)/1000);
+    pointer.vx = clamp((px-pointer.px)/seconds,-width*3,width*3);
+    pointer.vy = clamp((py-pointer.py)/seconds,-height*5,height*5);
+    Object.assign(pointer,{px,py,sample:e.timeStamp,watch:clamp((px-lastX)/height,-.78,.78)});
+    if (!pointer.cat && !pointer.ball && days>=21 && Math.hypot(px-pointer.x,py-pointer.y)>8) pointer.hunt=true;
+    schedule();
   });
   let lastBall=0;
   area.addEventListener('pointercancel',()=>{pointer=null});
   area.addEventListener('pointerup', e=>{
-    if(!pointer || !scene) return;
+    if(!pointer || pointer.id !== e.pointerId || !scene) return;
     const rect=area.getBoundingClientRect(), px=e.clientX-rect.left;
     const stroke=Math.abs(px-pointer.x)+Math.abs(e.clientY-rect.top-pointer.y)>10;
     const bed=px<width*.24 && e.clientY-rect.top>height*.76;
     const kind=pointer.ball?'ball':pointer.cat?(stroke?'pet':performance.now()-pointer.at>450?'rub':'look'):bed?'bed':'follow';
     gesture={kind, from:lastX, ball:lastBall, target:clamp(px,height*.38,width-height*.38), started:performance.now()};
-    if(pointer.cat) tone(stroke || kind==='rub');
+    if(pointer.ball) {
+      const fresh=clamp(1-(e.timeStamp-pointer.sample)/140);
+      flight={x:px,y:e.clientY-rect.top,vx:pointer.vx*fresh,vy:pointer.vy*fresh};
+    }
+    if(pointer.cat && !pointer.ball) tone(stroke || kind==='rub');
     pointer=null;
     schedule();
   });
@@ -189,6 +206,7 @@ export function createCatScene(area, canvas) {
     const elapsed = (lastDrawAt - scene.started) / 1000;
     const fraction = scene.rest ? 0 : clamp(elapsed / scene.stage.active);
     const motion = choreography(scene.stage, fraction, width, size, scene.called);
+    const ambientBallX = motion.ballX;
     const still = scene.rest || scene.reduced;
     context.clearRect(0, 0, width, height);
     let x = still ? motion.left : motion.x;
@@ -208,9 +226,46 @@ export function createCatScene(area, canvas) {
       motion.awake=1;
       scene.action=kind==='bed' && progress<.96 ? 'follow' : kind;
       scene.gestureStride=progress<1 ? Math.sin(Math.PI*progress) : 0;
-      if(kind==='ball') motion.ballX=mix(gesture.ball,target,ease(clamp(age/.8)));
-      if(kind==='ball' && !scene.reduced) motion.ballLift=size*.23*Math.abs(Math.sin(age*10))*Math.max(0,1-age);
+
     }
+    const dt=clamp((lastDrawAt-previousMotionTime)/1000,0,.045);
+    previousMotionTime=lastDrawAt;
+    const radius=size*.073, bottom=floor-radius;
+    if(pointer?.ball){
+      flight=null;
+      motion.ballX=clamp(pointer.px,radius,width-radius);
+      motion.ballLift=bottom-clamp(pointer.py,radius,bottom);
+    } else if(flight && age<5 && gesture?.kind==='ball'){
+      for(let step=0;step<4;step++){
+        const h=dt/4;
+        flight.vy+=height*5*h;
+        flight.x+=flight.vx*h;
+        flight.y+=flight.vy*h;
+        if(flight.y>=bottom){flight.y=bottom;flight.vy=Math.abs(flight.vy)>24?-Math.abs(flight.vy)*.55:0;}
+        if(flight.y<radius){flight.y=radius;flight.vy=Math.abs(flight.vy)*.6;}
+        if(flight.x<radius || flight.x>width-radius){flight.x=clamp(flight.x,radius,width-radius);flight.vx*=-.67;}
+        flight.vx*=Math.exp(-h*(flight.y>=bottom-.5 ? 2.8 : .25));
+      }
+      motion.ballX=mix(flight.x,ambientBallX,ease(between(age,4,5)));
+      motion.ballLift=scene.reduced?0:(bottom-flight.y)*(1-ease(between(age,4,5)));
+    }
+    if(pointer?.hunt || (flight && gesture?.kind==='ball' && age<4)){
+      const target=clamp(pointer?.hunt ? pointer.px : motion.ballX,size*.47,width-size*.47);
+      const delta=target-lastX;
+      const limit=size*(.35+days/40)*dt;
+      x=scene.reduced?target:lastX+clamp(delta,-limit,limit);
+      if(Math.abs(delta)>1) facing=Math.sign(delta);
+      strideDistance+=Math.abs(x-lastX);
+      motion.direction=facing;
+      motion.traveled=strideDistance;
+      motion.awake=1;
+      motion.turned=motion.poseWeight=0;
+      motion.actor=strideFrame(days>=30?frames.run:frames.walk,strideDistance/(size*.48));
+      scene.action='follow';
+      scene.gestureStride=Math.min(1,Math.abs(delta)/8);
+      motion.jump=pointer?.hunt && !scene.reduced ? Math.max(0,Math.sin(strideDistance/(size*.32)))*size*.09 : 0;
+    }
+    lastBallY=bottom-motion.ballLift;
     lastX=x;
     lastBall=motion.ballX;
     const shelf = days >= 45;
@@ -223,7 +278,7 @@ export function createCatScene(area, canvas) {
       context.fillRect(width*.95-5,shelfY+5,5,floor-shelfY-5);
     }
     const perch=shelf && !still && !scene.action ? ease(between(x,shelfX-size*.15,shelfX+size*.06)) : 0;
-    const ground = (still ? floor : floor - motion.jump) - perch*(floor-shelfY);
+    const ground = (still && !scene.action ? floor : floor - motion.jump) - perch*(floor-shelfY);
     scene.roll = !scene.action && !still && days>=45 && scene.called ? ease(between(fraction,.69,.79))*Math.PI*2 : 0;
     if(days>=21){
       context.fillStyle='#a1cfbf';
@@ -258,7 +313,7 @@ export function createCatScene(area, canvas) {
     }
     if (scene.stage.day >= 14) {
       const ballX = motion.ballX;
-      drawBall(ballX, floor - size * .075 - (still ? 0 : motion.ballLift), size * .073, ballX / (size * .073));
+      drawBall(ballX, floor - size * .075 - (still && !pointer?.ball && !flight ? 0 : motion.ballLift), size * .073, ballX / (size * .073));
     }
     area.dataset.drawn = 'true';
   }
@@ -316,6 +371,8 @@ export function createCatScene(area, canvas) {
         pausedAt = lastDrawAt !== null && lastDrawAt >= (scene?.started ?? now) ? lastDrawAt : now;
       } else if (pausedAt !== null) {
         if (scene) scene.started += now - pausedAt;
+        if (gesture) gesture.started += now - pausedAt;
+        previousMotionTime=now;
         pausedAt = null;
       }
       schedule();

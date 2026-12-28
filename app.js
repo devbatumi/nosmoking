@@ -1,6 +1,6 @@
 import { milestoneGroups, milestones } from './milestones.js';
-import { renderCompanion } from './companion.js?v=9';
-import { bindSettings, openSettings } from './settings.js?v=9';
+import { renderCompanion } from './companion.js?v=10';
+import { bindSettings, openSettings } from './settings.js?v=10';
 
 const minute = 60_000;
 const hour = 60 * minute;

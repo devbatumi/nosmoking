@@ -1,4 +1,4 @@
-import { createCatScene } from './cat-scene.js?v=9';
+import { createCatScene } from './cat-scene.js?v=10';
 
 const day = 86_400_000;
 const route = [
