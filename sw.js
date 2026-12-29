@@ -1,5 +1,5 @@
-const cacheName = 'nosmoking-shell-v10';
-const shell = ['./', './index.html', './styles.css?v=10', './app.js?v=10', './milestones.js', './settings.js?v=10', './companion.js?v=10', './cat-scene.js?v=10', './cat-model.js?v=10', './assets/cat-atlas.png', './assets/cat-motion.png', './assets/cat-recovery.png', './assets/cat-walk.png', './assets/cat-run.png', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
+const cacheName = 'nosmoking-shell-v14';
+const shell = ['./', './index.html', './styles.css?v=14', './app.js?v=14', './milestones.js', './settings.js?v=14', './companion.js?v=14', './cat-scene.js?v=14', './cat-model.js?v=14', './assets/midnight.webp', './assets/marmalade.webp', './assets/midnight-0.webp', './assets/marmalade-0.webp', './assets/midnight-3.webp', './assets/marmalade-3.webp', './assets/marmalade-0-actions.webp', './assets/marmalade-3-actions.webp', './assets/marmalade-actions.webp', './assets/midnight-0-actions.webp', './assets/midnight-3-actions.webp', './assets/midnight-actions.webp', './assets/purr.wav', './assets/voice-cat.wav', './assets/cursor-rest.webp', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 const shellUrls = new Set(shell.map(path => new URL(path, self.registration.scope).href));
 
 self.addEventListener('install', event => {

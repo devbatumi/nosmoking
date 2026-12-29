@@ -9,8 +9,8 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/icon-192.png">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="./styles.css?v=10">
-  <script type="module" src="./app.js?v=10"></script>
+  <link rel="stylesheet" href="./styles.css?v=14">
+  <script type="module" src="./app.js?v=14"></script>
   <title>NoSmoking — прогресс без сигарет</title>
 </head>
 <body>
@@ -30,7 +30,10 @@
           <h2 id="cat-title">Котик</h2>
           <p id="cat-state">Отдыхает и набирается сил</p>
         </div>
-        <button class="cat-pause" id="cat-pause" type="button" aria-label="Приостановить анимацию котика">Пауза</button>
+        <div class="cat-controls">
+          <button class="cat-pause" id="cat-sound" type="button" aria-label="Звук котика" aria-pressed="true">Звук вкл.</button>
+          <button class="cat-pause" id="cat-pause" type="button" aria-label="Приостановить анимацию котика">Пауза</button>
+        </div>
       </div>
       <div class="cat-playground" id="cat-playground">
         <span class="cat-bed" aria-hidden="true"></span>
@@ -44,6 +47,7 @@
           <strong id="cat-days">0 / 66 дней</strong>
         </div>
         <progress id="cat-bar" max="66" value="0" aria-label="Дни без сигарет на маршруте котика"></progress>
+        <button id="cat-free-play" class="cat-pause cat-free-play" type="button" aria-pressed="false">Свободная игра</button>
       </div>
     </section>
 
@@ -134,7 +138,8 @@
         <label>Валюта<select name="currency"><option value="RUB">₽ · RUB</option><option value="GEL">₾ · GEL</option><option value="USD">$ · USD</option><option value="EUR">€ · EUR</option><option value="KZT">₸ · KZT</option></select></label>
         <label>Минут на сигарету<input name="minutes" type="text" inputmode="numeric" maxlength="2"></label>
         <label>Имя котика<input name="catName" maxlength="24" placeholder="Котик"></label>
-        <label>Режим котика<select name="catMode"><option value="classic">1 · Рисованный</option><option value="model">2 · 3D</option></select></label>
+        <label>Котик<select name="catMode"><option value="classic">Рыжий · Marmalade</option><option value="model">Чёрный · Midnight</option></select></label>
+        <small>Персонажи и анимация из <a href="https://github.com/brocketdesign/cat-cursor" target="_blank" rel="noopener">Cat Cursor</a>.</small>
       </div>
       <p id="settings-error" class="settings-error" role="alert" hidden></p>
       <p class="form-note">Данные сохраняются на этом устройстве.</p>

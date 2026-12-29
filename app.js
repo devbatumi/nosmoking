@@ -1,6 +1,6 @@
 import { milestoneGroups, milestones } from './milestones.js';
-import { renderCompanion } from './companion.js?v=10';
-import { bindSettings, openSettings } from './settings.js?v=10';
+import { renderCompanion, setSupport } from './companion.js?v=14';
+import { bindSettings, openSettings } from './settings.js?v=14';
 
 const minute = 60_000;
 const hour = 60 * minute;
@@ -273,12 +273,13 @@ function restartPause() {
 elements.support.addEventListener('click', () => {
   supportDialog.querySelector('.pause-display').before(elements['cat-card']);
   supportDialog.showModal();
-  elements['cat-call'].click();
+  setSupport(true);
   restartPause();
 });
 supportDialog.addEventListener('close', () => {
   clearInterval(pauseTimer);
   catAnchor.after(elements['cat-card']);
+  setSupport(false);
 });
 elements['restart-pause'].addEventListener('click', restartPause);
 elements['record-overcame'].addEventListener('click', () => {

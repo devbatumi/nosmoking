@@ -177,7 +177,7 @@ dialog input, dialog select, dialog textarea { display: block; min-width: 0; wid
 .cat-head h2 { margin: 0; color: var(--peach); line-height: 1.12; font-size: clamp(1.35rem, 5vw, 1.9rem); letter-spacing: -.04em; }
 .cat-head p { margin: .2rem 0 0; color: var(--lavender); font-size: .79rem; }
 .cat-pause { min-height: 44px; padding: 0 .62rem; border: 1px solid #9a8ec2; border-radius: .55rem; background: #232344b0; color: var(--text); font-size: .76rem; font-weight: 700; }
-.cat-playground { position: relative; min-height: calc(var(--cat-width) * .93); }
+.cat-playground { position: relative; min-height: clamp(14rem, 34svh, 24rem); }
 .cat-bed {
   position: absolute;
   left: 3%;
@@ -196,11 +196,7 @@ dialog input, dialog select, dialog textarea { display: block; min-width: 0; wid
   bottom: 0;
   width: var(--cat-width);
   aspect-ratio: 1;
-  background: url("./assets/cat-atlas.png") 0 0 / 206% 206% no-repeat;
-}
-.cat-card:is([data-pose="limp"], [data-pose="recover"]) .cat-still {
-  background-image: url("./assets/cat-motion.png");
-  background-size: 200% 200%;
+  background: url("./assets/cursor-rest.webp") center / contain no-repeat;
 }
 .cat-playground[data-drawn="true"] .cat-still { visibility: hidden; }
 .cat-call {
@@ -271,3 +267,36 @@ html, body { touch-action: manipulation; }
 .cat-call{touch-action:none}
 #support-dialog .cat-card{margin:.5rem 0}
 #cat-title{overflow-wrap:anywhere}
+
+.cat-controls { display: flex; gap: .35rem; }
+.cat-playground::before {
+  content: "";
+  position: absolute;
+  right: 7%;
+  top: 4%;
+  width: clamp(4.5rem, 18%, 9rem);
+  height: 41%;
+  border: 4px solid #6c6084;
+  border-bottom-width: 7px;
+  border-radius: 5rem 5rem .3rem .3rem;
+  background:
+    linear-gradient(90deg, transparent 47%, #726582 48% 52%, transparent 53%),
+    linear-gradient(transparent 62%, #726582 63% 67%, transparent 68%),
+    radial-gradient(circle at 70% 34%, #ffe1a3 0 10%, transparent 11%),
+    linear-gradient(#908ac5, #e4ad9e);
+  box-shadow: inset 0 2px 6px #302c544d, 0 4px 0 #25243e;
+  pointer-events: none;
+}
+.cat-card[data-night=true] .cat-playground::before {
+  background:
+    linear-gradient(90deg, transparent 47%, #615877 48% 52%, transparent 53%),
+    linear-gradient(transparent 62%, #615877 63% 67%, transparent 68%),
+    radial-gradient(circle at 65% 23%, #48466d 0 9%, transparent 10%),
+    radial-gradient(circle at 70% 27%, #ffdfaf 0 12%, transparent 13%),
+    radial-gradient(circle at 21% 42%, #fff0cf 0 1%, transparent 2%),
+    linear-gradient(#444469, #827695);
+}
+
+.cat-free-play { justify-self: start; margin-top: .35rem; }
+
+.cat-card[data-support=true] .cat-track { display: none; }
